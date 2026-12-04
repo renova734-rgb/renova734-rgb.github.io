@@ -166,7 +166,7 @@ select{width:100%;padding:10px 12px;border:1.5px solid var(--l);border-radius:8p
 <h3 style="margin:22px 0 0;font-size:16px;color:var(--bd)">بنود أخرى (كتابة حرة)</h3>
 <div id="items"></div>
 <button type="button" class="btn o" style="margin-top:12px" onclick="addItem()">+ إضافة بند</button>
-<div class="msg" id="m"></div><div id="done" class="dn" style="display:none"><b>وصلنا طلبك. شكرا ليك.</b><br>هنراجع البنود ونرجعلك بعرض السعر على رقمك في أقرب وقت. لو عايز نسخة من الطلب لنفسك: <button type="button" class="lk" onclick="saveXlsx()">نزّل نسخة إكسل</button></div><div id="fail" class="dn" style="display:none"><b>الطلب ماوصلش.</b><br>اتأكد من النت وجرب تاني، أو ابعته لنا على واتساب: <button type="button" class="lk" onclick="sendText()">ابعت الطلب كرسالة واتساب</button></div>
+<div style="margin-top:16px"><label for="qph">صوّر الطلب (اختياري)</label><input type="file" id="qph" accept="image/*" capture="environment"><div id="phv" style="display:none;margin-top:8px"><img id="pht" alt="" style="max-width:140px;max-height:140px;border:1px solid var(--l);border-radius:8px;display:block"><button type="button" class="lk" onclick="clrPh()">شيل الصورة</button></div></div><div class="msg" id="m"></div><div id="done" class="dn" style="display:none"><b>وصلنا طلبك. شكرا ليك.</b><span id="phok" style="display:none"> وصلتنا الصورة كمان.</span><br>هنراجع البنود ونرجعلك بعرض السعر على رقمك في أقرب وقت. لو عايز نسخة من الطلب لنفسك: <button type="button" class="lk" onclick="saveXlsx()">نزّل نسخة إكسل</button></div><div id="fail" class="dn" style="display:none"><b>الطلب ماوصلش.</b><br>اتأكد من النت وجرب تاني، أو ابعته لنا على واتساب: <button type="button" class="lk" onclick="sendText()">ابعت الطلب كرسالة واتساب</button></div>
 <button type="button" id="sbtn" class="btn" style="width:100%;margin-top:6px" onclick="send()">إرسال طلب عرض السعر</button><div style="text-align:center;margin-top:10px"><button type="button" class="lk" onclick="sendText()">أو ابعت الطلب كرسالة واتساب</button></div></form>
 </div></section>
 
@@ -250,11 +250,20 @@ L.forEach(function(x,i){t+=(i+1)+". "+x.a+" - الكمية: "+x.q+(x.u?" "+x.u:"
 if(nm)t+="\nمن: "+nm;t+="\nالموبايل: "+ph();window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
 var EP="https://script.google.com/macros/s/AKfycbxTbEt9eGz8f8dkmsYXAU3R8b3ajulCLRfsgiZ0MuXqnPtK2y0UGgTclOM6KOS5E24omw/exec";
 function saveXlsx(){var c=collect();try{var b=xlsx(c.R,c.H),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500)}catch(e){$("m").textContent="مقدرناش نجهز ملف الإكسل."}}
+var PH="",PB=0;
+function clrPh(){PH="";$("qph").value="";$("phv").style.display="none";$("pht").removeAttribute("src");$("m").textContent=""}
+function prep(f){var im=new Image(),u=URL.createObjectURL(f);PB++;$("sbtn").disabled=true;$("m").textContent="";
+function fin(){PB--;if(!PB)$("sbtn").disabled=false}
+im.onload=function(){try{var k=1400/Math.max(im.width,im.height);if(k>1)k=1;var w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),r=1,q=0.72,d="";
+for(var i=0;i<6;i++){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);d=c.toDataURL("image/jpeg",q);if(d.length<=1500000)break;r*=0.8}
+URL.revokeObjectURL(u);if(d.length>1500000||d.indexOf("data:image/jpeg")!==0)throw 0;PH=d;$("pht").src=d;$("phv").style.display="block"}catch(e){clrPh();$("m").textContent="مقدرناش نجهز الصورة. تقدر تبعت الطلب من غيرها."}fin()};
+im.onerror=function(){URL.revokeObjectURL(u);clrPh();$("m").textContent="الصورة دي ماتفتحتش. جرب صورة تانية أو ابعت الطلب من غيرها.";fin()};im.src=u}
+$("qph").onchange=function(){PH="";$("phv").style.display="none";if(this.files&&this.files[0])prep(this.files[0])};
 function send(){var m=$("m"),c=collect();if(!chk(c.L,m))return;var btn=$("sbtn");
 var items=c.R.slice(c.H+1).map(function(r){return{brand:r[0],list:r[1],item:r[2],unit:r[3],qty:r[4]}});
-var data={name:$("qn").value.trim(),phone:ph(),project:$("qp").value.trim(),items:items};
+var data={name:$("qn").value.trim(),phone:ph(),project:$("qp").value.trim(),items:items};if(PH)data.photo=PH;var hp=!!PH;
 $("done").style.display="none";$("fail").style.display="none";btn.disabled=true;var old=btn.textContent;btn.textContent="جاري الإرسال...";
-fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},mode:"no-cors",body:JSON.stringify(data)}).then(function(){btn.disabled=false;btn.textContent=old;$("done").style.display="block";$("done").scrollIntoView({block:"nearest"})}).catch(function(){btn.disabled=false;btn.textContent=old;$("fail").style.display="block";$("fail").scrollIntoView({block:"nearest"})})}
+fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},mode:"no-cors",body:JSON.stringify(data)}).then(function(){btn.disabled=false;btn.textContent=old;$("phok").style.display=hp?"inline":"none";$("done").style.display="block";$("done").scrollIntoView({block:"nearest"})}).catch(function(){btn.disabled=false;btn.textContent=old;$("fail").style.display="block";$("fail").scrollIntoView({block:"nearest"})})}
 $("sb").onchange=function(){ST.b=+this.value;ST.l=-1;ST.g="";drawSel();drawList()};
 $("sl").onchange=function(){ST.l=+this.value;ST.g="";drawList()};
 $("sq").oninput=function(){ST.q=this.value;drawList()};
