@@ -2,26 +2,26 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>My Renova</title>
-<style>@media(min-width:760px){#app{max-width:520px;margin:24px auto;border-radius:24px;overflow:hidden;box-shadow:0 10px 40px rgba(11,61,145,.18);background:var(--bg);min-height:640px}body{background:#E4EAF5}}</style>
+<style>@media(min-width:760px){#app{max-width:520px;margin:24px auto;border-radius:24px;overflow:hidden;background:var(--bg);min-height:640px}body{background:#E4EAF5}}</style>
 <style>
 :root{--b:#0B3D91;--b2:#1558C0;--o:#F5A623;--bg:#F2F5FA;--t:#14213D;--g:#6B7A90}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:Roboto,"Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--t);font-size:16px}
-.top{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff;padding:18px 18px 22px;border-radius:0 0 24px 24px;box-shadow:0 4px 14px rgba(11,61,145,.25)}
+.top{background:linear-gradient(135deg,var(--b),var(--b2));color:#fff;padding:18px 18px 22px;border-radius:0 0 24px 24px;}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:42px;height:42px;border-radius:10px;background:#fff;color:var(--b);font:800 26px Roboto,sans-serif;display:flex;align-items:center;justify-content:center;border-bottom:4px solid var(--o)}
 .brand b{font-size:20px;display:block}.brand small{opacity:.85;font-size:12px}
 .top h2{margin:14px 0 0;font-size:20px}
 .lg{background:#fff;border-radius:14px;padding:10px 16px;display:inline-block;border-bottom:4px solid var(--o)}.lg img{height:46px;display:block}.app{font-size:12px;opacity:.85;margin-top:8px;letter-spacing:1px;direction:ltr;text-align:right}.back{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;margin-top:10px}
 .wrap{padding:16px}
-.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(20,33,61,.07)}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;}
 label{display:block;font-size:13px;color:var(--g);margin:12px 0 5px}
 input,textarea,select{width:100%;padding:12px;border:1.5px solid #D5DCE8;border-radius:10px;font:inherit;background:#fff;color:var(--t)}
 input:focus,textarea:focus,select:focus{outline:0;border-color:var(--b2)}
 textarea{min-height:64px;resize:vertical}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:600 16px inherit;font-family:inherit;background:var(--b);color:#fff;margin-top:16px}
 .btn.sec{background:#E6ECF7;color:var(--b)}.btn.wa{background:#1FA855}.btn.sm{padding:10px;font-size:14px;margin-top:8px}
-.tile{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(20,33,61,.07);border:0;width:100%;font:inherit;color:var(--t);text-align:right}
+.tile{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;border:0;width:100%;font:inherit;color:var(--t);text-align:right}
 .tile i{font-style:normal;width:46px;height:46px;border-radius:12px;background:#E6ECF7;display:flex;align-items:center;justify-content:center;font-size:22px}
 .tile b{display:block;font-size:17px}.tile span{font-size:13px;color:var(--g)}
 .item{border:1.5px dashed #C5D0E4;border-radius:12px;padding:10px 12px;margin-top:12px;background:#FAFBFE}
@@ -32,6 +32,10 @@ textarea{min-height:64px;resize:vertical}
 .p{border-right:4px solid var(--o);padding:6px 10px;margin-top:10px;background:#FAFBFE;border-radius:8px}
 .p b{display:block}.p small{color:var(--g);display:block;line-height:1.6}
 .empty{color:var(--g);text-align:center;padding:14px}
+.btn.dn{background:#fff;color:#B3261E;border:1.5px solid #E8B9B5}.btn.sm.sec{margin-top:8px}.acts{display:flex;gap:8px}.acts>*{flex:1}
+.codebox{direction:ltr;text-align:center;font:700 22px/1.4 "Courier New",monospace;letter-spacing:2px;background:#FAFBFE;border:1.5px dashed var(--o);border-radius:12px;padding:16px 8px;margin:12px 0;user-select:all}
+.pwrow{position:relative}.pwrow input{padding-left:64px}.pwrow button{position:absolute;left:8px;top:6px;border:0;background:none;color:var(--b2);font:inherit;font-size:13px;padding:8px}
+.hint{font-size:13px;color:var(--g);line-height:1.8;margin:10px 0 0}
 .note{font-size:12px;color:var(--g);text-align:center;margin:8px 0 20px}
 </style></head><body><div id="app"></div>
 <script>
@@ -69,14 +73,35 @@ window.goBack=function(){if(stack.length>1){stack.pop();var s=stack[stack.length
 function render(n,a){window.scrollTo(0,0);$("app").innerHTML=V[n](a)}
 function msg(id,t,ok){var e=$(id);e.textContent=t;e.style.display="block"}
 var V={};
-V.login=function(){return head("تسجيل الدخول")+'<div class="wrap"><div class="card"><label>اسم المستخدم</label><input id="u" autocomplete="username" dir="ltr" style="text-align:right"><label>كلمة المرور</label><input id="p" type="password" autocomplete="current-password" dir="ltr" style="text-align:right"><div id="e" class="err"></div><button class="btn" onclick="doLogin()">دخول</button><button class="link" onclick="show(\'reg\')">مستخدم جديد؟ أنشئ حساب</button></div><div class="note">الحساب محفوظ على هذا الموبايل فقط<br><a href="./" style="color:#1558C0">← موقع رينوفا</a></div></div>'};
+V.login=function(){return head("تسجيل الدخول")+'<div class="wrap"><div class="card"><label>اسم المستخدم</label><input id="u" autocomplete="username" dir="ltr" style="text-align:right"><label>كلمة المرور</label><div class="pwrow"><input id="p" type="password" autocomplete="current-password" dir="ltr" style="text-align:right"><button type="button" onclick="togglePw()" id="tg">إظهار</button></div><div id="e" class="err"></div><button class="btn" onclick="doLogin()">دخول</button><button class="link" onclick="show(\'forgot\')">نسيت كلمة المرور؟</button><button class="link" onclick="show(\'reg\')">مستخدم جديد؟ أنشئ حساب</button></div><div class="note">الحساب محفوظ على هذا الموبايل فقط<br><a href="./" style="color:#1558C0">← موقع رينوفا</a></div></div>'};
 V.reg=function(){return head("مستخدم جديد",1)+'<div class="wrap"><div class="card"><label>الاسم</label><input id="n"><label>اسم المستخدم</label><input id="u" dir="ltr" style="text-align:right" autocapitalize="none"><label>رقم الموبايل</label><input id="ph" type="tel" dir="ltr" style="text-align:right"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="p" type="password" dir="ltr" style="text-align:right"><label>تأكيد كلمة المرور</label><input id="p2" type="password" dir="ltr" style="text-align:right"><div id="e" class="err"></div><button class="btn" onclick="doReg()">إنشاء الحساب</button></div></div>'};
-V.home=function(){var u=users()[me()]||{};return head("أهلاً "+esc(u.name||""))+'<div class="wrap"><button class="tile" onclick="show(\'proj\')"><i>🏗️</i><div><b>أضف مشروعك</b><span>بيانات الشركة والمشروع</span></div></button><button class="tile" onclick="show(\'quote\')"><i>📋</i><div><b>طلب عرض سعر</b><span>أرسل البنود المطلوبة لرينوفا</span></div></button><button class="tile" onclick="show(\'plist\')"><i>📁</i><div><b>مشاريعي</b><span>'+projects().length+' مشروع</span></div></button><button class="tile" onclick="show(\'pw\')"><i>🔒</i><div><b>تغيير كلمة المرور</b><span>تحديث كلمة مرور حسابك</span></div></button><button class="tile" onclick="logout()"><i>↩️</i><div><b>تسجيل الخروج</b><span></span></div></button></div>'};
-V.proj=function(){return head("أضف مشروعك",1)+'<div class="wrap"><div class="card"><label>اسم الشركة</label><input id="c"><label>اسم المشروع</label><input id="pn"><label>المالك</label><input id="ow"><label>الاستشاري</label><input id="co"><label>مكان المشروع</label><input id="lo"><div id="e" class="err"></div><div id="s" class="ok"></div><button class="btn" onclick="saveProj(false)">حفظ المشروع</button><button class="btn wa" onclick="saveProj(true)">حفظ وإرسال لرينوفا عبر واتساب</button></div></div>'};
-V.plist=function(){var l=projects(),h=head("مشاريعي",1)+'<div class="wrap"><div class="card">';if(!l.length)h+='<div class="empty">لا توجد مشاريع بعد</div>';l.forEach(function(p,i){h+='<div class="p"><b>'+esc(p.name)+'</b><small>الشركة: '+esc(p.company)+'<br>المالك: '+esc(p.owner)+' · الاستشاري: '+esc(p.consultant)+'<br>المكان: '+esc(p.location)+'</small><button class="btn wa sm" onclick="sendProj('+i+')">إرسال عبر واتساب</button></div>'});return h+'</div><button class="btn" onclick="show(\'proj\')">+ مشروع جديد</button></div>'};
+V.home=function(){var u=users()[me()]||{};return head("أهلاً "+esc(u.name||""))+'<div class="wrap"><button class="tile" onclick="show(\'proj\')"><i>🏗️</i><div><b>أضف مشروعك</b><span>بيانات الشركة والمشروع</span></div></button><button class="tile" onclick="show(\'quote\')"><i>📋</i><div><b>طلب عرض سعر</b><span>أرسل البنود المطلوبة لرينوفا</span></div></button><button class="tile" onclick="show(\'plist\')"><i>📁</i><div><b>مشاريعي</b><span>'+projects().length+' مشروع</span></div></button><button class="tile" onclick="show(\'pw\')"><i>🔒</i><div><b>تغيير كلمة المرور</b><span>تحديث كلمة مرور حسابك</span></div></button><button class="tile" onclick="show(\'rec\')"><i>🔑</i><div><b>كود استرجاع الحساب</b><span>للدخول لو نسيت كلمة المرور</span></div></button><button class="tile" onclick="logout()"><i>↩️</i><div><b>تسجيل الخروج</b><span></span></div></button></div>'};
+V.proj=function(i){var ed=(i!==undefined&&i!==null),p=ed?(projects()[i]||{}):{};return head(ed?"تعديل المشروع":"أضف مشروعك",1)+'<div class="wrap"><div class="card"><label>اسم الشركة</label><input id="c" value="'+esc(p.company)+'"><label>اسم المشروع</label><input id="pn" value="'+esc(p.name)+'"><label>المالك</label><input id="ow" value="'+esc(p.owner)+'"><label>الاستشاري</label><input id="co" value="'+esc(p.consultant)+'"><label>مكان المشروع</label><input id="lo" value="'+esc(p.location)+'"><div id="e" class="err"></div><div id="s" class="ok"></div><button class="btn" onclick="saveProj(false,'+(ed?i:-1)+')">'+(ed?"حفظ التعديلات":"حفظ المشروع")+'</button><button class="btn wa" onclick="saveProj(true,'+(ed?i:-1)+')">'+(ed?"حفظ التعديلات وإرسالها لرينوفا":"حفظ وإرسال لرينوفا عبر واتساب")+'</button></div></div>'};
+V.plist=function(){var l=projects(),h=head("مشاريعي",1)+'<div class="wrap"><div class="card">';if(!l.length)h+='<div class="empty">لا توجد مشاريع بعد</div>';l.forEach(function(p,i){h+='<div class="p"><b>'+esc(p.name)+'</b><small>الشركة: '+esc(p.company)+'<br>المالك: '+esc(p.owner)+' · الاستشاري: '+esc(p.consultant)+'<br>المكان: '+esc(p.location)+'</small><button class="btn wa sm" onclick="sendProj('+i+')">إرسال عبر واتساب</button><div class="acts"><button class="btn sec sm" onclick="show(\'proj\','+i+')">تعديل</button><button class="btn dn sm" onclick="show(\'del\','+i+')">حذف</button></div></div>'});return h+'</div><button class="btn" onclick="show(\'proj\')">+ مشروع جديد</button></div>'};
 V.quote=function(){var l=projects(),o='<option value="">— بدون مشروع —</option>';l.forEach(function(p,i){o+='<option value="'+i+'">'+esc(p.name)+'</option>'});return head("طلب عرض سعر",1)+'<div class="wrap"><div class="card"><label>المشروع</label><select id="qp">'+o+'</select><div id="items"></div><button class="btn sec sm" onclick="addItem()">+ إضافة بند</button><div id="e" class="err"></div><button class="btn wa" onclick="sendQuote()">إرسال الطلب عبر واتساب</button></div></div>'};
 V.pw=function(){return head("تغيير كلمة المرور",1)+'<div class="wrap"><div class="card"><label>كلمة المرور الحالية</label><input id="o" type="password" dir="ltr" style="text-align:right"><label>كلمة المرور الجديدة</label><input id="n" type="password" dir="ltr" style="text-align:right"><label>تأكيد الجديدة</label><input id="n2" type="password" dir="ltr" style="text-align:right"><div id="e" class="err"></div><div id="s" class="ok"></div><button class="btn" onclick="doPw()">تغيير</button></div></div>'};
+V.del=function(i){var p=projects()[i];if(!p)return head("حذف المشروع",1)+'<div class="wrap"><div class="card"><div class="empty">المشروع غير موجود</div></div></div>';return head("حذف المشروع",1)+'<div class="wrap"><div class="card"><div class="p"><b>'+esc(p.name)+'</b><small>الشركة: '+esc(p.company)+'</small></div><p class="hint">هتتمسح بيانات المشروع ده من التطبيق على الموبايل ده. مفيش طريقة ترجعه بعد كده. لو كنت بعته لرينوفا على واتساب، الرسالة هتفضل عندهم.</p><button class="btn dn" onclick="doDel('+i+')">أيوه، احذف المشروع</button><button class="btn sec" onclick="goBack()">لا، رجوع</button></div></div>'};
+V.code=function(c){return head("كود استرجاع حسابك")+'<div class="wrap"><div class="card"><p class="hint" style="margin-top:0">لو نسيت كلمة المرور، الكود ده هو الطريقة الوحيدة تدخل بيها من غير ما تمسح الحساب. اكتبه في ورقة أو صوّره وخليه معاك. بيظهر مرة واحدة بس.</p><div class="codebox">'+esc(c)+'</div><button class="btn sec" onclick="copyCode(\''+esc(c)+'\')">نسخ الكود</button><div id="s" class="ok"></div><button class="btn" onclick="replace(\'home\')">حفظت الكود، متابعة</button></div></div>'};
+V.rec=function(){var r=users()[me()]||{};return head("كود استرجاع الحساب",1)+'<div class="wrap"><div class="card"><p class="hint" style="margin-top:0">'+(r.rhash?'عندك كود استرجاع متسجّل. لو ضاع منك أو مش فاكر مكانه، اعمل كود جديد (القديم هيبطل).':'لسه معملتش كود استرجاع. اعمل واحد دلوقتي عشان لو نسيت كلمة المرور تقدر ترجع لحسابك.')+'</p><label>كلمة المرور الحالية</label><input id="o" type="password" dir="ltr" style="text-align:right"><div id="e" class="err"></div><button class="btn" onclick="doRec()">'+(r.rhash?'إنشاء كود جديد':'إنشاء كود الاسترجاع')+'</button></div></div>'};
+V.forgot=function(){return head("نسيت كلمة المرور",1)+'<div class="wrap"><div class="card"><p class="hint" style="margin-top:0">مفيش مشكلة. اكتب اسم المستخدم وكود الاسترجاع اللي خدته وقت إنشاء الحساب، وحط كلمة مرور جديدة. مشاريعك هتفضل زي ما هي.</p><label>اسم المستخدم</label><input id="u" dir="ltr" style="text-align:right" autocapitalize="none"><label>كود الاسترجاع</label><input id="rc" dir="ltr" style="text-align:right" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX"><label>كلمة المرور الجديدة (6 أحرف على الأقل)</label><input id="n" type="password" dir="ltr" style="text-align:right"><label>تأكيد كلمة المرور الجديدة</label><input id="n2" type="password" dir="ltr" style="text-align:right"><div id="e" class="err"></div><button class="btn" onclick="doForgot()">تعيين كلمة المرور</button><button class="link" onclick="show(\'wipe\')">معييش الكود</button></div><div class="note">التطبيق مالوش سيرفر، فرينوفا مش بتقدر تشوف أو تغيّر كلمة مرورك.</div></div>'};
+V.wipe=function(){return head("معييش كود الاسترجاع",1)+'<div class="wrap"><div class="card"><p class="hint" style="margin-top:0">حسابك ومشاريعك محفوظين على الموبايل ده بس، ومفيش حد يقدر يفتحهم من غير كلمة المرور أو الكود. ده بيحمي بياناتك، بس معناه إننا مش هنقدر نرجّع الباسورد.</p><p class="hint">اللي تقدر تعمله: تمسح الحساب ده (مع مشاريعه) من الموبايل ده وتفتح حساب جديد. المشاريع اللي بعتها لرينوفا على واتساب هتفضل في المحادثة.</p><label>اكتب اسم المستخدم للتأكيد</label><input id="u" dir="ltr" style="text-align:right" autocapitalize="none"><div id="e" class="err"></div><button class="btn dn" onclick="doWipe()">امسح الحساب وابدأ من جديد</button><button class="btn sec" onclick="goBack()">رجوع</button></div></div>'};
 // ---------- actions ----------
+function togglePw(){var i=$("p"),h=i.type==="password";i.type=h?"text":"password";$("tg").textContent=h?"إخفاء":"إظهار"}
+var AL="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newCode(){var a=new Uint8Array(16),c="";crypto.getRandomValues(a);for(var i=0;i<16;i++){c+=AL[a[i]%32];if(i%4==3&&i<15)c+="-"}return c}
+function normCode(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function setCode(all,u){var c=newCode(),s=salt();all[u].rsalt=s;all[u].rhash=hashPw(normCode(c),s);return c}
+function copyCode(c){var d=function(){msg("s","تم النسخ")};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c).then(d,function(){msg("s","انسخه يدوياً من فوق")});else msg("s","انسخه يدوياً من فوق")}
+function doRec(){var all=users(),r=all[me()];if(hashPw($("o").value,r.salt)!==r.hash)return msg("e","كلمة المرور غير صحيحة");var c=setCode(all,me());save("mr_users",all);show("code",c)}
+function doForgot(){var u=v("u").toLowerCase(),all=users(),r=all[u];
+if(!u||!$("rc").value.trim())return msg("e","اكتب اسم المستخدم وكود الاسترجاع");
+if(!r||!r.rhash||hashPw(normCode($("rc").value),r.rsalt)!==r.rhash)return msg("e","الكود أو اسم المستخدم مش مظبوط. اتأكد وجرّب تاني، أو اختار معييش الكود.");
+var n=$("n").value;if(n.length<6)return msg("e","كلمة المرور لازم 6 أحرف على الأقل");
+if(n!==$("n2").value)return msg("e","كلمة المرور غير متطابقة");
+r.salt=salt();r.hash=hashPw(n,r.salt);var c=setCode(all,u);save("mr_users",all);localStorage.setItem("mr_session",u);stack=[["home"]];render("code",c);stack.push(["code",c])}
+function doWipe(){var u=v("u").toLowerCase(),all=users();if(!u||!all[u])return msg("e","اسم المستخدم مش موجود على الموبايل ده");
+delete all[u];save("mr_users",all);var p=load("mr_projects",{});delete p[u];save("mr_projects",p);if(me()===u)localStorage.removeItem("mr_session");replace("reg")}
+function doDel(i){var l=projects();if(i>=0&&i<l.length){l.splice(i,1);saveProjects(l)}goBack()}
 function doLogin(){var u=v("u").toLowerCase(),p=$("p").value,r=users()[u];
 if(!r||hashPw(p,r.salt)!==r.hash)return msg("e","اسم المستخدم أو كلمة المرور غير صحيحة");
 localStorage.setItem("mr_session",u);replace("home")}
@@ -86,7 +111,7 @@ if(all[u])return msg("e","اسم المستخدم مستخدم قبل كده");
 if(p.length<6)return msg("e","كلمة المرور لازم 6 أحرف على الأقل");
 if(p!==$("p2").value)return msg("e","كلمة المرور غير متطابقة");
 var s=salt();all[u]={name:v("n"),phone:v("ph"),salt:s,hash:hashPw(p,s)};save("mr_users",all);
-localStorage.setItem("mr_session",u);replace("home")}
+var c=setCode(all,u);save("mr_users",all);localStorage.setItem("mr_session",u);stack=[["code",c]];render("code",c)}
 function logout(){localStorage.removeItem("mr_session");replace("login")}
 function doPw(){var all=users(),r=all[me()];
 if(hashPw($("o").value,r.salt)!==r.hash)return msg("e","كلمة المرور الحالية غير صحيحة");
@@ -95,10 +120,11 @@ if(n!==$("n2").value)return msg("e","كلمة المرور الجديدة غير
 r.salt=salt();r.hash=hashPw(n,r.salt);save("mr_users",all);
 ["o","n","n2"].forEach(function(i){$(i).value=""});$("e").style.display="none";msg("s","تم تغيير كلمة المرور")}
 function wa(t){if(window.Native)Native.whatsapp(OWNER,t);else window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t))}
-function projText(p){var u=users()[me()]||{};return "مشروع جديد من تطبيق My Renova\n\nالشركة: "+p.company+"\nالمشروع: "+p.name+"\nالمالك: "+p.owner+"\nالاستشاري: "+p.consultant+"\nالمكان: "+p.location+"\n\nمن: "+(u.name||"")+(u.phone?" - "+u.phone:"")}
-function saveProj(send){var p={company:v("c"),name:v("pn"),owner:v("ow"),consultant:v("co"),location:v("lo")};
+function projText(p,ed){var u=users()[me()]||{};return (ed?"تعديل مشروع من تطبيق My Renova":"مشروع جديد من تطبيق My Renova")+"\n\n"+"الشركة: "+p.company+"\nالمشروع: "+p.name+"\nالمالك: "+p.owner+"\nالاستشاري: "+p.consultant+"\nالمكان: "+p.location+"\n\nمن: "+(u.name||"")+(u.phone?" - "+u.phone:"")}
+function saveProj(send,ei){var p={company:v("c"),name:v("pn"),owner:v("ow"),consultant:v("co"),location:v("lo")};
 if(!p.company||!p.name)return msg("e","اسم الشركة واسم المشروع مطلوبين");
-var l=projects();l.push(p);saveProjects(l);$("e").style.display="none";
+var l=projects(),ed=ei>=0&&ei<l.length;if(ed)l[ei]=p;else l.push(p);saveProjects(l);$("e").style.display="none";
+if(ed){if(send)wa(projText(p,1));goBack();return}
 ["c","pn","ow","co","lo"].forEach(function(i){$(i).value=""});msg("s","تم حفظ المشروع");if(send)wa(projText(p))}
 function sendProj(i){wa(projText(projects()[i]))}
 var n=0;
