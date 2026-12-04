@@ -166,7 +166,7 @@ select{width:100%;padding:10px 12px;border:1.5px solid var(--l);border-radius:8p
 <h3 style="margin:22px 0 0;font-size:16px;color:var(--bd)">بنود أخرى (كتابة حرة)</h3>
 <div id="items"></div>
 <button type="button" class="btn o" style="margin-top:12px" onclick="addItem()">+ إضافة بند</button>
-<div style="margin-top:16px"><label for="qph">صوّر الطلب (اختياري)</label><input type="file" id="qph" accept="image/*" capture="environment"><div id="phv" style="display:none;margin-top:8px"><img id="pht" alt="" style="max-width:140px;max-height:140px;border:1px solid var(--l);border-radius:8px;display:block"><button type="button" class="lk" onclick="clrPh()">شيل الصورة</button></div></div><div class="msg" id="m"></div><div id="done" class="dn" style="display:none"><b>وصلنا طلبك. شكرا ليك.</b><span id="phok" style="display:none"> وصلتنا الصورة كمان.</span><br>هنراجع البنود ونرجعلك بعرض السعر على رقمك في أقرب وقت. لو عايز نسخة من الطلب لنفسك: <button type="button" class="lk" onclick="saveXlsx()">نزّل نسخة إكسل</button></div><div id="fail" class="dn" style="display:none"><b>الطلب ماوصلش.</b><br>اتأكد من النت وجرب تاني، أو ابعته لنا على واتساب: <button type="button" class="lk" onclick="sendText()">ابعت الطلب كرسالة واتساب</button></div>
+<div style="margin-top:16px"><label for="qph">صور أو PDF للطلب (اختياري)</label><input type="file" id="qph" accept="image/*,application/pdf" multiple><div class="nt" style="margin-top:6px">تقدر ترفق لحد ٨ ملفات: صور أو PDF. أقصى حجم ٥ ميجا للملف و١٥ ميجا للإجمالي.</div><div id="fl" style="display:none;margin-top:8px"></div></div><div class="msg" id="m"></div><div id="done" class="dn" style="display:none"><b>وصلنا طلبك. شكرا ليك.</b><span id="phok" style="display:none"> وصلتنا المرفقات كمان.</span><br>هنراجع البنود ونرجعلك بعرض السعر على رقمك في أقرب وقت. لو عايز نسخة من الطلب لنفسك: <button type="button" class="lk" onclick="saveXlsx()">نزّل نسخة إكسل</button></div><div id="fail" class="dn" style="display:none"><b>الطلب ماوصلش.</b><br>اتأكد من النت وجرب تاني، أو ابعته لنا على واتساب: <button type="button" class="lk" onclick="sendText()">ابعت الطلب كرسالة واتساب</button></div>
 <button type="button" id="sbtn" class="btn" style="width:100%;margin-top:6px" onclick="send()">إرسال طلب عرض السعر</button><div style="text-align:center;margin-top:10px"><button type="button" class="lk" onclick="sendText()">أو ابعت الطلب كرسالة واتساب</button></div></form>
 </div></section>
 
@@ -242,7 +242,7 @@ function collect(){var L=[],R=[],nm0=$("qn").value.trim(),pj0=$("qp").value.trim
 BK.forEach(function(x){L.push({a:x.n+(x.s?" ("+LR(x.s)+")":"")+" - "+x.m+" [كود "+x.id+"]",q:x.q,u:x.u,o:""});R.push([x.br||"",x.ls||"",x.n+(x.s?" "+x.s:""),x.u||"",x.q])});
 document.querySelectorAll(".it").forEach(function(r){var a=r.querySelector(".a").value.trim(),q=r.querySelector(".q").value.trim(),o=r.querySelector(".o").value.trim();if(a){L.push({a:a,q:q,u:"",o:o});R.push(["","",a+(o?" ("+o+")":""),"",q])}});
 return{L:L,R:R,H:H0}}
-function chk(L,m,sp){if(!ph()){m.textContent="اكتب رقم موبايل مصري صحيح، زي 01012345678";$("qt").focus();return 0}if(!L.length){if(sp&&PH)return 1;m.textContent=sp?"أضف بند واحد على الأقل أو صوّر الطلب":"أضف بند واحد على الأقل";return 0}
+function chk(L,m,sp){if(!ph()){m.textContent="اكتب رقم موبايل مصري صحيح، زي 01012345678";$("qt").focus();return 0}if(!L.length){if(sp&&FILES.length)return 1;m.textContent=sp?"أضف بند واحد على الأقل أو ارفق صورة أو PDF":"أضف بند واحد على الأقل";return 0}
 if(L.some(function(x){return!x.q})){m.textContent="اكتب الكمية لكل بند";return 0}m.textContent="";return 1}
 function sendText(){var m=$("m"),c=collect(),L=c.L;if(!chk(L,m))return;var nm=$("qn").value.trim(),p=$("qp").value.trim();
 var t="طلب عرض سعر من موقع رينوفا\n\n"+(p?"المشروع: "+p+"\n\n":"");
@@ -250,18 +250,38 @@ L.forEach(function(x,i){t+=(i+1)+". "+x.a+" - الكمية: "+x.q+(x.u?" "+x.u:"
 if(nm)t+="\nمن: "+nm;t+="\nالموبايل: "+ph();window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
 var EP="https://script.google.com/macros/s/AKfycbz4mAHM3xaRHkIfw5I6fYH0jfaxdDcsYAK_2YMhTrw5C8cAyxxNfKLac0jLeQGeVAjFAQ/exec";
 function saveXlsx(){var c=collect();try{var b=xlsx(c.R,c.H),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500)}catch(e){$("m").textContent="مقدرناش نجهز ملف الإكسل."}}
-var PH="",PB=0;
-function clrPh(){PH="";$("qph").value="";$("phv").style.display="none";$("pht").removeAttribute("src");$("m").textContent=""}
-function prep(f){var im=new Image(),u=URL.createObjectURL(f);PB++;$("sbtn").disabled=true;$("m").textContent="";
-function fin(){PB--;if(!PB)$("sbtn").disabled=false}
-im.onload=function(){try{var k=1400/Math.max(im.width,im.height);if(k>1)k=1;var w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),r=1,q=0.72,d="";
-for(var i=0;i<6;i++){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);d=c.toDataURL("image/jpeg",q);if(d.length<=1500000)break;r*=0.8}
-URL.revokeObjectURL(u);if(d.length>1500000||d.indexOf("data:image/jpeg")!==0)throw 0;PH=d;$("pht").src=d;$("phv").style.display="block"}catch(e){clrPh();$("m").textContent="مقدرناش نجهز الصورة. تقدر تبعت الطلب من غيرها."}fin()};
-im.onerror=function(){URL.revokeObjectURL(u);clrPh();$("m").textContent="الصورة دي ماتفتحتش. جرب صورة تانية أو ابعت الطلب من غيرها.";fin()};im.src=u}
-$("qph").onchange=function(){PH="";$("phv").style.display="none";if(this.files&&this.files[0])prep(this.files[0])};
+var FILES=[],MXN=8,MXF=5*1024*1024,MXT=15*1024*1024;
+function fsz(b){return b>=1048576?(b/1048576).toFixed(1)+" ميجا":Math.max(1,Math.round(b/1024))+" كيلو"}
+function isPdf(f){return f.type==="application/pdf"||(!f.type&&/\.pdf$/i.test(f.name||""))}
+function isImg(f){return /^image\//.test(f.type||"")}
+function syncBtn(){var b=$("sbtn");if(b)b.disabled=FILES.some(function(x){return x.busy})}
+function drawFiles(){var h="";if(!FILES.length){$("fl").innerHTML="";$("fl").style.display="none";return}
+FILES.forEach(function(x,i){var th=x.thumb?'<img src="'+x.thumb+'" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:6px;display:block">':'<span style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#eee;border-radius:6px;font-size:11px;font-weight:700">PDF</span>';
+h+='<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--l);border-radius:8px;margin-bottom:6px">'+th+'<div style="flex:1;min-width:0"><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</div><div style="font-size:12px;color:#777">'+fsz(x.size)+(x.busy?" · جاري التجهيز…":"")+'</div></div><button type="button" class="lk" onclick="rmFile('+i+')">شيل</button></div>'});
+$("fl").innerHTML=h;$("fl").style.display="block"}
+function rmFile(i){FILES.splice(i,1);drawFiles()}
+function clrPh(){FILES=[];$("qph").value="";drawFiles();$("m").textContent="";syncBtn()}
+function dropFile(x,msg){FILES=FILES.filter(function(y){return y!==x});drawFiles();$("m").textContent=msg;syncBtn()}
+function prepFile(x){x.busy=1;drawFiles();syncBtn();
+if(isPdf(x.f)){var r=new FileReader();r.onload=function(){var d=String(r.result||"");x.dataUrl=d;x.b64=d.split(",")[1]||"";x.mime="application/pdf";x.busy=0;drawFiles();syncBtn()};r.onerror=function(){dropFile(x,"مقدرناش نقرا "+x.name+"، جرب ملف تاني.")};r.readAsDataURL(x.f);return}
+var im=new Image(),u=URL.createObjectURL(x.f);
+im.onload=function(){try{var k=1400/Math.max(im.width,im.height);if(k>1)k=1;var w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),rr=1,q=0.72,d="";
+for(var i=0;i<6;i++){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*rr));c.height=Math.max(1,Math.round(h*rr));var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);d=c.toDataURL("image/jpeg",q);if(d.length<=1500000)break;rr*=0.8}
+URL.revokeObjectURL(u);if(d.length>1500000||d.indexOf("data:image/jpeg")!==0)throw 0;
+x.dataUrl=d;x.b64=d.split(",")[1];x.mime="image/jpeg";x.thumb=d;x.busy=0;drawFiles();syncBtn()}catch(e){URL.revokeObjectURL(u);dropFile(x,"مقدرناش نجهز "+x.name+"، جرب صورة تانية.")}};
+im.onerror=function(){URL.revokeObjectURL(u);dropFile(x,"الصورة "+x.name+" ماتفتحتش، جرب صورة تانية.")};im.src=u}
+$("qph").onchange=function(){var fs=this.files?Array.prototype.slice.call(this.files):[],msg=[],tot=FILES.reduce(function(s,x){return s+x.size},0);
+fs.forEach(function(f){var nm=f.name||"ملف";
+if(!isImg(f)&&!isPdf(f)){msg.push(nm+": نوع الملف مش مدعوم. صور أو PDF بس.");return}
+if(f.size>MXF){msg.push(nm+": أكبر من ٥ ميجا.");return}
+if(FILES.length>=MXN){msg.push("أقصى عدد ملفات ٨.");return}
+if(tot+f.size>MXT){msg.push(nm+": الإجمالي هيعدي ١٥ ميجا.");return}
+tot+=f.size;FILES.push({f:f,name:nm,size:f.size,mime:f.type||(isPdf(f)?"application/pdf":"image/jpeg"),busy:0,dataUrl:"",b64:"",thumb:""})});
+this.value="";drawFiles();$("m").textContent=msg.join(" ");
+FILES.filter(function(x){return !x.dataUrl&&!x.busy}).forEach(prepFile);syncBtn()};
 function send(){var m=$("m"),c=collect();if(!chk(c.L,m,1))return;var btn=$("sbtn");
-var items=c.R.slice(c.H+1).map(function(r){return{brand:r[0],list:r[1],item:r[2],unit:r[3],qty:r[4]}});if(!items.length&&PH)items=[{brand:"",list:"",item:"صورة طلب",unit:"",qty:""}];
-var data={name:$("qn").value.trim(),phone:ph(),project:$("qp").value.trim(),items:items};if(PH)data.photo=PH;var hp=!!PH;
+var items=c.R.slice(c.H+1).map(function(r){return{brand:r[0],list:r[1],item:r[2],unit:r[3],qty:r[4]}});if(!items.length&&FILES.length)items=[{brand:"",list:"",item:"صورة طلب",unit:"",qty:""}];
+if(FILES.some(function(x){return x.busy})){m.textContent="استنى لحد ما الملفات تتجهز.";return}var data={name:$("qn").value.trim(),phone:ph(),project:$("qp").value.trim(),items:items};if(FILES.length){data.files=FILES.map(function(x){return{name:x.name,mime:x.mime||"application/octet-stream",data:x.b64}});data.photo=FILES[0].dataUrl}var hp=FILES.length;
 $("done").style.display="none";$("fail").style.display="none";btn.disabled=true;var old=btn.textContent;btn.textContent="جاري الإرسال...";
 fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},mode:"no-cors",body:JSON.stringify(data)}).then(function(){btn.disabled=false;btn.textContent=old;$("phok").style.display=hp?"inline":"none";$("done").style.display="block";$("done").scrollIntoView({block:"nearest"})}).catch(function(){btn.disabled=false;btn.textContent=old;$("fail").style.display="block";$("fail").scrollIntoView({block:"nearest"})})}
 $("sb").onchange=function(){ST.b=+this.value;ST.l=-1;ST.g="";drawSel();drawList()};
