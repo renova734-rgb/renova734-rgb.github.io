@@ -153,7 +153,7 @@ select{width:100%;padding:10px 12px;border:1.5px solid var(--l);border-radius:8p
 
 <section id="quote"><div class="w">
 <div class="sh"><h2>اطلب عرض سعر</h2><p>اختر البنود من الأقسام أو اكتبها بنفسك. هتفتح رسالة واتساب جاهزة لرقم الشركة، وتضغط إرسال بنفسك. مفيش حاجة بتتحفظ على الموقع.</p></div>
-<form onsubmit="return false"><div class="fl"><div><label for="qn">الاسم</label><input id="qn"></div><div><label for="qp">المشروع (اختياري)</label><input id="qp"></div></div>
+<form onsubmit="return false"><div class="fl"><div><label for="qn">الاسم</label><input id="qn"></div><div><label for="qt">رقم الموبايل</label><input id="qt" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" style="text-align:right"></div><div><label for="qp">المشروع (اختياري)</label><input id="qp"></div></div>
 <label>القسم</label><div class="chips" id="cc"></div>
 <div class="pk"><div id="pkl">
 <div><label for="sb">الماركة</label><select id="sb"></select><select id="sl" hidden></select></div>
@@ -213,7 +213,7 @@ $("il").innerHTML=h||'<div class="em" style="padding:14px">مفيش بنود م�
 function drawAll(){drawCats();drawSel();drawList();drawBk()}
 function addBk(r){var l=curL(+r.dataset.l),b=CATS[ST.c].b[ST.b],gn=l.g[+r.dataset.g].g,it=l.g[+r.dataset.g].i[+r.dataset.i],si=+r.dataset.s,un=U(it,gn);
 var s=si>=0?it.s[si]:"",id=it.i+(si>=0?"."+(si+1):""),f=BK.filter(function(x){return x.id==id})[0];
-if(f)f.q=String(parseFloat(f.q)+1);else BK.push({id:id,n:it.n,s:s,q:"1",u:un,m:b.n+" - "+l.t});r.classList.add("on");drawBk()}
+if(f)f.q=String(parseFloat(f.q)+1);else BK.push({id:id,n:it.n,s:s,q:"1",u:un,m:b.n+" - "+l.t,br:b.n,ls:(b.l.length>1?l.t:"")});r.classList.add("on");drawBk()}
 function drawBk(){var h="";BK.forEach(function(x,i){h+='<div class="bi"><div>'+esc(x.n)+(x.s?' <small>(<bdi>'+esc(x.s)+'</bdi>)</small>':'')+'<br><small>'+esc(x.m)+'</small></div><button type="button" class="x" onclick="BK.splice('+i+',1);drawBk()" aria-label="حذف">×</button><div class="q"><button type="button" onclick="chq('+i+',-1)">-</button><input value="'+esc(x.q)+'" inputmode="decimal" onchange="BK['+i+'].q=this.value" aria-label="الكمية"><button type="button" onclick="chq('+i+',1)">+</button><small>'+esc(x.u||"")+'</small></div></div>'});
 $("bk").innerHTML=h||'<div class="em">لسه ماضفتش بنود.</div>'}
 function chq(i,d){var v=(parseFloat(BK[i].q)||0)+d;if(v<1)v=1;BK[i].q=String(v);drawBk()}
@@ -228,8 +228,8 @@ C.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length});
 var cs=0;C.forEach(function(x){cs+=x.length});var e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
 return new Blob(P.concat(C,[new Uint8Array(e.buffer)]),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
 function xesc(t){return String(t).replace(/[&<>"\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||""})}
-function xlsx(rows){var cn="ABCD",x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="44" customWidth="1"/><col min="2" max="2" width="16" customWidth="1"/><col min="3" max="3" width="12" customWidth="1"/><col min="4" max="4" width="12" customWidth="1"/></cols><sheetData>';
-rows.forEach(function(r,i){x+='<row r="'+(i+1)+'">';r.forEach(function(v,k){var a=cn[k]+(i+1);if(i>0&&k==3&&v!==""&&!isNaN(parseFloat(v))&&isFinite(v))x+='<c r="'+a+'"><v>'+parseFloat(v)+'</v></c>';else x+='<c r="'+a+'" t="inlineStr"'+(i==0?' s="1"':'')+'><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>'});x+='</row>'});x+='</sheetData></worksheet>';
+function xlsx(rows,H0){var cn="ABCDE",x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="44" customWidth="1"/><col min="4" max="4" width="12" customWidth="1"/><col min="5" max="5" width="12" customWidth="1"/></cols><sheetData>';
+rows.forEach(function(r,i){x+='<row r="'+(i+1)+'">';r.forEach(function(v,k){var a=cn[k]+(i+1);if(i>H0&&k==4&&v!==""&&!isNaN(parseFloat(v))&&isFinite(v))x+='<c r="'+a+'"><v>'+parseFloat(v)+'</v></c>';else x+='<c r="'+a+'" t="inlineStr"'+((i==H0||(i<H0&&k==0))?' s="1"':'')+'><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>'});x+='</row>'});x+='</sheetData></worksheet>';
 var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 return zip([["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
 ["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
@@ -237,20 +237,21 @@ return zip([["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformat
 ["xl/_rels/workbook.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
 ["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
 ["xl/worksheets/sheet1.xml",x]])}
-function collect(){var L=[],R=[["البند","المقاس","الوحدة","الكمية"]];
-BK.forEach(function(x){L.push({a:x.n+(x.s?" ("+LR(x.s)+")":"")+" - "+x.m+" [كود "+x.id+"]",q:x.q,u:x.u,o:""});R.push([x.n,x.s||"",x.u||"",x.q])});
-document.querySelectorAll(".it").forEach(function(r){var a=r.querySelector(".a").value.trim(),q=r.querySelector(".q").value.trim(),o=r.querySelector(".o").value.trim();if(a){L.push({a:a,q:q,u:"",o:o});R.push([a+(o?" ("+o+")":""),"","",q])}});
-return{L:L,R:R}}
-function chk(L,m){if(!L.length){m.textContent="أضف بند واحد على الأقل";return 0}
+function ph(){var v=$("qt").value.replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[\s\-().]/g,"");v=v.replace(/^(\+|00)?20/,"0");return/^01[0125]\d{8}$/.test(v)?v:""}
+function collect(){var L=[],R=[],nm0=$("qn").value.trim(),pj0=$("qp").value.trim();R.push(["اسم العميل",nm0]);R.push(["رقم الموبايل",ph()]);if(pj0)R.push(["المشروع",pj0]);R.push([]);var H0=R.length;R.push(["الماركة","القائمة","البند","الوحدة","الكمية"]);
+BK.forEach(function(x){L.push({a:x.n+(x.s?" ("+LR(x.s)+")":"")+" - "+x.m+" [كود "+x.id+"]",q:x.q,u:x.u,o:""});R.push([x.br||"",x.ls||"",x.n+(x.s?" "+x.s:""),x.u||"",x.q])});
+document.querySelectorAll(".it").forEach(function(r){var a=r.querySelector(".a").value.trim(),q=r.querySelector(".q").value.trim(),o=r.querySelector(".o").value.trim();if(a){L.push({a:a,q:q,u:"",o:o});R.push(["","",a+(o?" ("+o+")":""),"",q])}});
+return{L:L,R:R,H:H0}}
+function chk(L,m){if(!ph()){m.textContent="اكتب رقم موبايل مصري صحيح، زي 01012345678";$("qt").focus();return 0}if(!L.length){m.textContent="أضف بند واحد على الأقل";return 0}
 if(L.some(function(x){return!x.q})){m.textContent="اكتب الكمية لكل بند";return 0}m.textContent="";return 1}
 function sendText(){var m=$("m"),c=collect(),L=c.L;if(!chk(L,m))return;var nm=$("qn").value.trim(),p=$("qp").value.trim();
 var t="طلب عرض سعر من موقع رينوفا\n\n"+(p?"المشروع: "+p+"\n\n":"");
 L.forEach(function(x,i){t+=(i+1)+". "+x.a+" - الكمية: "+x.q+(x.u?" "+x.u:"")+(x.o?" - ملاحظات: "+x.o:"")+"\n"});
-if(nm)t+="\nمن: "+nm;window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
+if(nm)t+="\nمن: "+nm;t+="\nالموبايل: "+ph();window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
 function send(){var m=$("m"),c=collect();if(!chk(c.L,m))return;var nm=$("qn").value.trim(),p=$("qp").value.trim(),ok=0;
-try{var b=xlsx(c.R),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500);ok=1}catch(e){ok=0}
+try{var b=xlsx(c.R,c.H),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500);ok=1}catch(e){ok=0}
 if(!ok){m.textContent="مقدرناش نجهز ملف الإكسل، فهنبعت الطلب كرسالة نصية.";sendText();return}
-var t="طلب عرض سعر من موقع رينوفا"+(nm?"\nمن: "+nm:"")+(p?"\nالمشروع: "+p:"")+"\nعدد البنود: "+(c.R.length-1)+"\n\nجهّزت ملف إكسل بالبنود، هبعتهولكم مرفق في المحادثة دي.";
+var t="طلب عرض سعر من موقع رينوفا"+(nm?"\nمن: "+nm:"")+"\nالموبايل: "+ph()+(p?"\nالمشروع: "+p:"")+"\nعدد البنود: "+(c.R.length-c.H-1)+"\n\nجهّزت ملف إكسل بالبنود، هبعتهولكم مرفق في المحادثة دي.";
 $("done").style.display="block";$("done").scrollIntoView({block:"nearest"});
 window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
 $("sb").onchange=function(){ST.b=+this.value;ST.l=-1;ST.g="";drawSel();drawList()};
