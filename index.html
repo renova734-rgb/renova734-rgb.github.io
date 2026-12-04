@@ -72,6 +72,7 @@ h1{font-size:29px}.grid,.ct{grid-template-columns:1fr 1fr}.steps{grid-template-c
 section{padding:44px 0}.lg img{height:42px}}
 @media(max-width:520px){.grid,.ct,.steps{grid-template-columns:1fr}.stats .w{grid-template-columns:1fr}.top .w{justify-content:center}}
 
+.dn{border:1px solid var(--l);background:#eaf1fb;border-radius:10px;padding:12px;margin:8px 0;font-size:14px;line-height:1.8}.dn b{color:var(--bd)}.lk{background:none;border:0;color:var(--b);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
 /* === منتقي الأصناف === */
 .ir{display:flex!important;align-items:center;gap:8px;padding:7px 10px!important;cursor:pointer;font-size:14px;border-bottom:1px solid var(--l)}
 .ir:hover{background:var(--bg)}.ir.on{background:#eaf1fb}
@@ -165,7 +166,7 @@ select{width:100%;padding:10px 12px;border:1.5px solid var(--l);border-radius:8p
 <h3 style="margin:22px 0 0;font-size:16px;color:var(--bd)">بنود أخرى (كتابة حرة)</h3>
 <div id="items"></div>
 <button type="button" class="btn o" style="margin-top:12px" onclick="addItem()">+ إضافة بند</button>
-<div class="msg" id="m"></div>
+<div class="msg" id="m"></div><div id="done" class="dn" style="display:none"><b>الملف اتحفظ على تليفونك.</b><br>اتفتحتلك محادثة واتساب مع رينوفا. دوس على علامة المشبك (+) واختار الملف <bdi>renova-quote.xlsx</bdi> من التحميلات، وابعته في نفس المحادثة. لو الملف ما ظهرش، دوس هنا: <button type="button" class="lk" onclick="sendText()">ابعت الطلب كرسالة نصية</button></div>
 <button type="button" class="btn wa" style="width:100%;margin-top:6px" onclick="send()">إرسال عبر واتساب</button></form>
 </div></section>
 
@@ -216,15 +217,42 @@ if(f)f.q=String(parseFloat(f.q)+1);else BK.push({id:id,n:it.n,s:s,q:"1",u:un,m:b
 function drawBk(){var h="";BK.forEach(function(x,i){h+='<div class="bi"><div>'+esc(x.n)+(x.s?' <small>(<bdi>'+esc(x.s)+'</bdi>)</small>':'')+'<br><small>'+esc(x.m)+'</small></div><button type="button" class="x" onclick="BK.splice('+i+',1);drawBk()" aria-label="حذف">×</button><div class="q"><button type="button" onclick="chq('+i+',-1)">-</button><input value="'+esc(x.q)+'" inputmode="decimal" onchange="BK['+i+'].q=this.value" aria-label="الكمية"><button type="button" onclick="chq('+i+',1)">+</button><small>'+esc(x.u||"")+'</small></div></div>'});
 $("bk").innerHTML=h||'<div class="em">لسه ماضفتش بنود.</div>'}
 function chq(i,d){var v=(parseFloat(BK[i].q)||0)+d;if(v<1)v=1;BK[i].q=String(v);drawBk()}
-function send(){var L=[],m=$("m");
-BK.forEach(function(x){L.push({a:x.n+(x.s?" ("+LR(x.s)+")":"")+" - "+x.m+" [كود "+x.id+"]",q:x.q,o:""})});
-document.querySelectorAll(".it").forEach(function(r){var a=r.querySelector(".a").value.trim(),q=r.querySelector(".q").value.trim(),o=r.querySelector(".o").value.trim();if(a)L.push({a:a,q:q,o:o})});
-if(!L.length){m.textContent="أضف بند واحد على الأقل";return}
-if(L.some(function(x){return!x.q})){m.textContent="اكتب الكمية لكل بند";return}
-m.textContent="";var nm=$("qn").value.trim(),p=$("qp").value.trim();
+var CRC=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function u8(s){return new TextEncoder().encode(s)}
+function zip(files){var P=[],C=[],off=0;files.forEach(function(f){var nm=u8(f[0]),d=u8(f[1]),cr=crc32(d),h=new DataView(new ArrayBuffer(30));
+h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,cr,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+P.push(new Uint8Array(h.buffer),nm,d);
+var c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,cr,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+C.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length});
+var cs=0;C.forEach(function(x){cs+=x.length});var e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+return new Blob(P.concat(C,[new Uint8Array(e.buffer)]),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+function xesc(t){return String(t).replace(/[&<>"\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]||""})}
+function xlsx(rows){var cn="ABCD",x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="44" customWidth="1"/><col min="2" max="2" width="16" customWidth="1"/><col min="3" max="3" width="12" customWidth="1"/><col min="4" max="4" width="12" customWidth="1"/></cols><sheetData>';
+rows.forEach(function(r,i){x+='<row r="'+(i+1)+'">';r.forEach(function(v,k){var a=cn[k]+(i+1);if(i>0&&k==3&&v!==""&&!isNaN(parseFloat(v))&&isFinite(v))x+='<c r="'+a+'"><v>'+parseFloat(v)+'</v></c>';else x+='<c r="'+a+'" t="inlineStr"'+(i==0?' s="1"':'')+'><is><t xml:space="preserve">'+xesc(v)+'</t></is></c>'});x+='</row>'});x+='</sheetData></worksheet>';
+var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+return zip([["[Content_Types].xml",H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+["_rels/.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+["xl/workbook.xml",H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="طلب عرض سعر" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+["xl/_rels/workbook.xml.rels",H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+["xl/styles.xml",H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+["xl/worksheets/sheet1.xml",x]])}
+function collect(){var L=[],R=[["البند","المقاس","الوحدة","الكمية"]];
+BK.forEach(function(x){L.push({a:x.n+(x.s?" ("+LR(x.s)+")":"")+" - "+x.m+" [كود "+x.id+"]",q:x.q,u:x.u,o:""});R.push([x.n,x.s||"",x.u||"",x.q])});
+document.querySelectorAll(".it").forEach(function(r){var a=r.querySelector(".a").value.trim(),q=r.querySelector(".q").value.trim(),o=r.querySelector(".o").value.trim();if(a){L.push({a:a,q:q,u:"",o:o});R.push([a+(o?" ("+o+")":""),"","",q])}});
+return{L:L,R:R}}
+function chk(L,m){if(!L.length){m.textContent="أضف بند واحد على الأقل";return 0}
+if(L.some(function(x){return!x.q})){m.textContent="اكتب الكمية لكل بند";return 0}m.textContent="";return 1}
+function sendText(){var m=$("m"),c=collect(),L=c.L;if(!chk(L,m))return;var nm=$("qn").value.trim(),p=$("qp").value.trim();
 var t="طلب عرض سعر من موقع رينوفا\n\n"+(p?"المشروع: "+p+"\n\n":"");
 L.forEach(function(x,i){t+=(i+1)+". "+x.a+" - الكمية: "+x.q+(x.u?" "+x.u:"")+(x.o?" - ملاحظات: "+x.o:"")+"\n"});
 if(nm)t+="\nمن: "+nm;window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
+function send(){var m=$("m"),c=collect();if(!chk(c.L,m))return;var nm=$("qn").value.trim(),p=$("qp").value.trim(),ok=0;
+try{var b=xlsx(c.R),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500);ok=1}catch(e){ok=0}
+if(!ok){m.textContent="مقدرناش نجهز ملف الإكسل، فهنبعت الطلب كرسالة نصية.";sendText();return}
+var t="طلب عرض سعر من موقع رينوفا"+(nm?"\nمن: "+nm:"")+(p?"\nالمشروع: "+p:"")+"\nعدد البنود: "+(c.R.length-1)+"\n\nجهّزت ملف إكسل بالبنود، هبعتهولكم مرفق في المحادثة دي.";
+$("done").style.display="block";$("done").scrollIntoView({block:"nearest"});
+window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
 $("sb").onchange=function(){ST.b=+this.value;ST.l=-1;ST.g="";drawSel();drawList()};
 $("sl").onchange=function(){ST.l=+this.value;ST.g="";drawList()};
 $("sq").oninput=function(){ST.q=this.value;drawList()};
