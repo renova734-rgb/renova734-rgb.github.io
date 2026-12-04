@@ -242,7 +242,7 @@ function collect(){var L=[],R=[],nm0=$("qn").value.trim(),pj0=$("qp").value.trim
 BK.forEach(function(x){L.push({a:x.n+(x.s?" ("+LR(x.s)+")":"")+" - "+x.m+" [كود "+x.id+"]",q:x.q,u:x.u,o:""});R.push([x.br||"",x.ls||"",x.n+(x.s?" "+x.s:""),x.u||"",x.q])});
 document.querySelectorAll(".it").forEach(function(r){var a=r.querySelector(".a").value.trim(),q=r.querySelector(".q").value.trim(),o=r.querySelector(".o").value.trim();if(a){L.push({a:a,q:q,u:"",o:o});R.push(["","",a+(o?" ("+o+")":""),"",q])}});
 return{L:L,R:R,H:H0}}
-function chk(L,m){if(!ph()){m.textContent="اكتب رقم موبايل مصري صحيح، زي 01012345678";$("qt").focus();return 0}if(!L.length){m.textContent="أضف بند واحد على الأقل";return 0}
+function chk(L,m,sp){if(!ph()){m.textContent="اكتب رقم موبايل مصري صحيح، زي 01012345678";$("qt").focus();return 0}if(!L.length){if(sp&&PH)return 1;m.textContent=sp?"أضف بند واحد على الأقل أو صوّر الطلب":"أضف بند واحد على الأقل";return 0}
 if(L.some(function(x){return!x.q})){m.textContent="اكتب الكمية لكل بند";return 0}m.textContent="";return 1}
 function sendText(){var m=$("m"),c=collect(),L=c.L;if(!chk(L,m))return;var nm=$("qn").value.trim(),p=$("qp").value.trim();
 var t="طلب عرض سعر من موقع رينوفا\n\n"+(p?"المشروع: "+p+"\n\n":"");
@@ -259,8 +259,8 @@ for(var i=0;i<6;i++){var c=document.createElement("canvas");c.width=Math.max(1,M
 URL.revokeObjectURL(u);if(d.length>1500000||d.indexOf("data:image/jpeg")!==0)throw 0;PH=d;$("pht").src=d;$("phv").style.display="block"}catch(e){clrPh();$("m").textContent="مقدرناش نجهز الصورة. تقدر تبعت الطلب من غيرها."}fin()};
 im.onerror=function(){URL.revokeObjectURL(u);clrPh();$("m").textContent="الصورة دي ماتفتحتش. جرب صورة تانية أو ابعت الطلب من غيرها.";fin()};im.src=u}
 $("qph").onchange=function(){PH="";$("phv").style.display="none";if(this.files&&this.files[0])prep(this.files[0])};
-function send(){var m=$("m"),c=collect();if(!chk(c.L,m))return;var btn=$("sbtn");
-var items=c.R.slice(c.H+1).map(function(r){return{brand:r[0],list:r[1],item:r[2],unit:r[3],qty:r[4]}});
+function send(){var m=$("m"),c=collect();if(!chk(c.L,m,1))return;var btn=$("sbtn");
+var items=c.R.slice(c.H+1).map(function(r){return{brand:r[0],list:r[1],item:r[2],unit:r[3],qty:r[4]}});if(!items.length&&PH)items=[{brand:"",list:"",item:"صورة طلب",unit:"",qty:""}];
 var data={name:$("qn").value.trim(),phone:ph(),project:$("qp").value.trim(),items:items};if(PH)data.photo=PH;var hp=!!PH;
 $("done").style.display="none";$("fail").style.display="none";btn.disabled=true;var old=btn.textContent;btn.textContent="جاري الإرسال...";
 fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},mode:"no-cors",body:JSON.stringify(data)}).then(function(){btn.disabled=false;btn.textContent=old;$("phok").style.display=hp?"inline":"none";$("done").style.display="block";$("done").scrollIntoView({block:"nearest"})}).catch(function(){btn.disabled=false;btn.textContent=old;$("fail").style.display="block";$("fail").scrollIntoView({block:"nearest"})})}
