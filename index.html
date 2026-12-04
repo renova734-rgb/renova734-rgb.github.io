@@ -166,8 +166,8 @@ select{width:100%;padding:10px 12px;border:1.5px solid var(--l);border-radius:8p
 <h3 style="margin:22px 0 0;font-size:16px;color:var(--bd)">بنود أخرى (كتابة حرة)</h3>
 <div id="items"></div>
 <button type="button" class="btn o" style="margin-top:12px" onclick="addItem()">+ إضافة بند</button>
-<div class="msg" id="m"></div><div id="done" class="dn" style="display:none"><b>الملف اتحفظ على تليفونك.</b><br>اتفتحتلك محادثة واتساب مع رينوفا. دوس على علامة المشبك (+) واختار الملف <bdi>renova-quote.xlsx</bdi> من التحميلات، وابعته في نفس المحادثة. لو الملف ما ظهرش، دوس هنا: <button type="button" class="lk" onclick="sendText()">ابعت الطلب كرسالة نصية</button></div>
-<button type="button" class="btn wa" style="width:100%;margin-top:6px" onclick="send()">إرسال عبر واتساب</button></form>
+<div class="msg" id="m"></div><div id="done" class="dn" style="display:none"><b>وصلنا طلبك. شكرا ليك.</b><br>هنراجع البنود ونرجعلك بعرض السعر على رقمك في أقرب وقت. لو عايز نسخة من الطلب لنفسك: <button type="button" class="lk" onclick="saveXlsx()">نزّل نسخة إكسل</button></div><div id="fail" class="dn" style="display:none"><b>الطلب ماوصلش.</b><br>اتأكد من النت وجرب تاني، أو ابعته لنا على واتساب: <button type="button" class="lk" onclick="sendText()">ابعت الطلب كرسالة واتساب</button></div>
+<button type="button" id="sbtn" class="btn" style="width:100%;margin-top:6px" onclick="send()">إرسال طلب عرض السعر</button><div style="text-align:center;margin-top:10px"><button type="button" class="lk" onclick="sendText()">أو ابعت الطلب كرسالة واتساب</button></div></form>
 </div></section>
 
 <section class="alt" id="app"><div class="w"><div class="app"><div><h2>تطبيق My Renova</h2><p>سجّل دخولك، أضف مشاريعك (الشركة والمشروع والمالك والاستشاري والمكان)، وابعت طلب عرض السعر من الموبايل. الحسابات بتتحفظ على جهازك.</p></div><a class="btn o" href="app.html">افتح التطبيق</a></div></div></section>
@@ -248,12 +248,13 @@ function sendText(){var m=$("m"),c=collect(),L=c.L;if(!chk(L,m))return;var nm=$(
 var t="طلب عرض سعر من موقع رينوفا\n\n"+(p?"المشروع: "+p+"\n\n":"");
 L.forEach(function(x,i){t+=(i+1)+". "+x.a+" - الكمية: "+x.q+(x.u?" "+x.u:"")+(x.o?" - ملاحظات: "+x.o:"")+"\n"});
 if(nm)t+="\nمن: "+nm;t+="\nالموبايل: "+ph();window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
-function send(){var m=$("m"),c=collect();if(!chk(c.L,m))return;var nm=$("qn").value.trim(),p=$("qp").value.trim(),ok=0;
-try{var b=xlsx(c.R,c.H),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500);ok=1}catch(e){ok=0}
-if(!ok){m.textContent="مقدرناش نجهز ملف الإكسل، فهنبعت الطلب كرسالة نصية.";sendText();return}
-var t="طلب عرض سعر من موقع رينوفا"+(nm?"\nمن: "+nm:"")+"\nالموبايل: "+ph()+(p?"\nالمشروع: "+p:"")+"\nعدد البنود: "+(c.R.length-c.H-1)+"\n\nجهّزت ملف إكسل بالبنود، هبعتهولكم مرفق في المحادثة دي.";
-$("done").style.display="block";$("done").scrollIntoView({block:"nearest"});
-window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
+var EP="https://script.google.com/macros/s/AKfycbxTbEt9eGz8f8dkmsYXAU3R8b3ajulCLRfsgiZ0MuXqnPtK2y0UGgTclOM6KOS5E24omw/exec";
+function saveXlsx(){var c=collect();try{var b=xlsx(c.R,c.H),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500)}catch(e){$("m").textContent="مقدرناش نجهز ملف الإكسل."}}
+function send(){var m=$("m"),c=collect();if(!chk(c.L,m))return;var btn=$("sbtn");
+var items=c.R.slice(c.H+1).map(function(r){return{brand:r[0],list:r[1],item:r[2],unit:r[3],qty:r[4]}});
+var data={name:$("qn").value.trim(),phone:ph(),project:$("qp").value.trim(),items:items};
+$("done").style.display="none";$("fail").style.display="none";btn.disabled=true;var old=btn.textContent;btn.textContent="جاري الإرسال...";
+fetch(EP,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},mode:"no-cors",body:JSON.stringify(data)}).then(function(){btn.disabled=false;btn.textContent=old;$("done").style.display="block";$("done").scrollIntoView({block:"nearest"})}).catch(function(){btn.disabled=false;btn.textContent=old;$("fail").style.display="block";$("fail").scrollIntoView({block:"nearest"})})}
 $("sb").onchange=function(){ST.b=+this.value;ST.l=-1;ST.g="";drawSel();drawList()};
 $("sl").onchange=function(){ST.l=+this.value;ST.g="";drawList()};
 $("sq").oninput=function(){ST.q=this.value;drawList()};
