@@ -104,7 +104,7 @@ select{width:100%;padding:10px 12px;border:1.5px solid var(--l);border-radius:8p
 .nt{font-size:13px;color:var(--g);margin:6px 0 0}
 @media(max-width:860px){.pk{grid-template-columns:1fr}.bk{position:static}.il{max-height:440px}}
 @media(max-width:520px){.lh img{max-height:150px;max-width:150px}.fl{grid-template-columns:1fr}}
-/* ===== النسخة متعددة الصفحات (/v2) ===== */
+/* ===== النسخة متعددة الصفحات ===== */
 a.chip{display:inline-block;text-decoration:none}
 .chip.soon{border-style:dashed;color:var(--g)}
 a.c{display:block;color:inherit}
