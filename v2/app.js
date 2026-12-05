@@ -349,7 +349,12 @@
     var j = null;
     try { j = JSON.parse(t); } catch (e) { }
     if (j && typeof j === "object") {
-      if (j.ok === true || j.success === true || j.saved === true || j.stored === true) return true;
+      // الـendpoint بيرجع {"ok":true,"rows":n,"files":n} — لازم ok:true وعدد صفوف أكبر من صفر
+      if (j.ok === true) {
+        if (j.rows === undefined || j.rows === null) return true;
+        return Number(j.rows) >= 1;
+      }
+      if (j.success === true || j.saved === true || j.stored === true) return true;
       var r = String(j.result || j.status || "").toLowerCase();
       if (r === "ok" || r === "success" || r === "saved" || r === "true") return true;
       if (typeof j.row === "number" && j.row > 0) return true;
