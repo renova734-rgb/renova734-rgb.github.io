@@ -1,0 +1,674 @@
+/* رينوفا /v2 — سكربت مشترك لكل الصفحات. بدون أي مكتبات. */
+(function () {
+  'use strict';
+
+  var OWNER = "201501039999";
+  var EP = "https://script.google.com/macros/s/AKfycbwOyEbKN0vjk1bfSHjdvBXQVPcxI9ZoUTaLqj7gueQbTLB-S-M-PHvubCGFpASbNIx8mw/exec";
+  var KEY = "renova.v2.order.v1", LKEY = "renova.v2.last.v1";
+
+  var SOON = [
+    { id: "cables", n: "كابلات", d: "كابلات كهرباء وتوصيلات للمواقع." },
+    { id: "network", n: "تركيب شبكات", d: "مستلزمات وتركيب الشبكات." },
+    { id: "insulation", n: "مواد العزل", d: "مواد عزل للمباني والمنشآت." },
+    { id: "safety", n: "سلامة صناعية وإطفاء", d: "معدات السلامة والإطفاء." },
+    { id: "sheet", n: "صاج وعلب وزوايا", d: "صاج وعلب وزوايا للتشغيل والتركيب." },
+    { id: "tools", n: "عدد وأدوات يدوية وكهربائية", d: "أدوات للتشغيل اليومي في المواقع." },
+    { id: "gypsum", n: "جيبس بورد", d: "ألواح وملحقات الجيبس بورد." },
+    { id: "acc", n: "إكسسوارات مباني", d: "ملحقات ومستلزمات التشطيب والمباني." }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] }); }
+  function LR(s) { return s && !/[\u0600-\u06FF]/.test(s) ? '\u2066' + s + '\u2069' : s; }
+
+  /* ===== حالة الطلب (بتفضل محفوظة بين الصفحات) ===== */
+  var DEF = { v: 1, items: [], extra: [], cust: { name: "", phone: "", project: "" } };
+  var S = load();
+
+  function load() {
+    try {
+      var r = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (r && r.v === 1) {
+        r.items = r.items || []; r.extra = r.extra || [];
+        r.cust = r.cust || { name: "", phone: "", project: "" };
+        return r;
+      }
+    } catch (e) { }
+    return JSON.parse(JSON.stringify(DEF));
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } updateBar(); }
+  function clearOrder() { S = JSON.parse(JSON.stringify(DEF)); try { localStorage.removeItem(KEY); } catch (e) { } updateBar(); }
+
+  function nLines() {
+    var n = S.items.length;
+    S.extra.forEach(function (x) { if (String(x.a || "").trim()) n++; });
+    return n;
+  }
+  function nLabel(n) { return n === 1 ? "بند واحد" : (n === 2 ? "بندان" : (n <= 10 ? n + " بنود" : n + " بند")); }
+
+  function updateBar() {
+    var bar = $("obar");
+    if (!bar) return;
+    var n = nLines();
+    if (n > 0) { document.body.classList.add("has-bar"); $("obn").textContent = nLabel(n) + " في الطلب"; }
+    else document.body.classList.remove("has-bar");
+  }
+
+  /* ===== المرفقات: بتتحفظ في المتصفح (IndexedDB) عشان تفضل موجودة لو المشتري غيّر الصفحة ===== */
+  var FILES = [], MXN = 8, MXF = 5 * 1024 * 1024, MXT = 15 * 1024 * 1024, fdb = null;
+
+  function dbOpen() {
+    return new Promise(function (res, rej) {
+      try {
+        if (!window.indexedDB) { rej("no-idb"); return; }
+        if (fdb) { res(fdb); return; }
+        var r = indexedDB.open("renova-v2", 1);
+        r.onupgradeneeded = function () { try { r.result.createObjectStore("kv"); } catch (e) { } };
+        r.onsuccess = function () { fdb = r.result; res(fdb); };
+        r.onerror = function () { rej(r.error); };
+      } catch (e) { rej(e); }
+    });
+  }
+  function dbSet(k, v) {
+    return dbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        try {
+          var t = db.transaction("kv", "readwrite");
+          t.objectStore("kv").put(v, k);
+          t.oncomplete = function () { res(); };
+          t.onerror = function () { rej(t.error); };
+        } catch (e) { rej(e); }
+      });
+    }).catch(function () { });
+  }
+  function dbGet(k) {
+    return dbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        try {
+          var q = db.transaction("kv", "readonly").objectStore("kv").get(k);
+          q.onsuccess = function () { res(q.result); };
+          q.onerror = function () { rej(q.error); };
+        } catch (e) { rej(e); }
+      });
+    }).catch(function () { return null; });
+  }
+  function filesSave() {
+    return dbSet("files", FILES.map(function (x) {
+      return { name: x.name, size: x.size, mime: x.mime, dataUrl: x.dataUrl, thumb: x.thumb };
+    }));
+  }
+  function filesLoad() {
+    return dbGet("files").then(function (list) {
+      if (!list || !list.length) return;
+      FILES = list.map(function (x) {
+        return { name: x.name, size: x.size, mime: x.mime, dataUrl: x.dataUrl || "", thumb: x.thumb || "", b64: (x.dataUrl || "").split(",")[1] || "", busy: 0 };
+      });
+      drawFiles();
+    });
+  }
+  function fsz(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + " ميجا" : Math.max(1, Math.round(b / 1024)) + " كيلو"; }
+  function isPdf(f) { return f.type === "application/pdf" || (!f.type && /\.pdf$/i.test(f.name || "")); }
+  function isImg(f) { return /^image\//.test(f.type || ""); }
+  function syncBtn() { var b = $("sbtn"); if (b) b.disabled = FILES.some(function (x) { return x.busy; }); }
+
+  function drawFiles() {
+    var box = $("fl"); if (!box) return;
+    if (!FILES.length) { box.innerHTML = ""; box.style.display = "none"; return; }
+    var h = "";
+    FILES.forEach(function (x, i) {
+      var th = x.thumb ? '<img src="' + x.thumb + '" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:6px;display:block">'
+        : '<span style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#eee;border-radius:6px;font-size:11px;font-weight:700">PDF</span>';
+      h += '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--l);border-radius:8px;margin-bottom:6px">' + th +
+        '<div style="flex:1;min-width:0"><div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.name) + '</div>' +
+        '<div style="font-size:12px;color:#777">' + fsz(x.size) + (x.busy ? " · جاري التجهيز…" : "") + '</div></div>' +
+        '<button type="button" class="lk" data-rm="' + i + '">شيل</button></div>';
+    });
+    box.innerHTML = h; box.style.display = "block";
+  }
+
+  function prepFile(x) {
+    x.busy = 1; drawFiles(); syncBtn();
+    if (isPdf(x.f)) {
+      var r = new FileReader();
+      r.onload = function () {
+        var d = String(r.result || "");
+        x.dataUrl = d; x.b64 = d.split(",")[1] || ""; x.mime = "application/pdf"; x.busy = 0;
+        drawFiles(); syncBtn(); filesSave();
+      };
+      r.onerror = function () { dropFile(x, "مقدرناش نقرا " + x.name + "، جرب ملف تاني."); };
+      r.readAsDataURL(x.f); return;
+    }
+    var im = new Image(), u = URL.createObjectURL(x.f);
+    im.onload = function () {
+      try {
+        var k = 1400 / Math.max(im.width, im.height); if (k > 1) k = 1;
+        var w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k)), rr = 1, q = 0.72, d = "";
+        for (var i = 0; i < 6; i++) {
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(w * rr)); c.height = Math.max(1, Math.round(h * rr));
+          var g = c.getContext("2d");
+          g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(im, 0, 0, c.width, c.height);
+          d = c.toDataURL("image/jpeg", q);
+          if (d.length <= 1500000) break;
+          rr *= 0.8;
+        }
+        URL.revokeObjectURL(u);
+        if (d.length > 1500000 || d.indexOf("data:image/jpeg") !== 0) throw 0;
+        x.dataUrl = d; x.b64 = d.split(",")[1]; x.mime = "image/jpeg"; x.thumb = d; x.busy = 0;
+        drawFiles(); syncBtn(); filesSave();
+      } catch (e) { URL.revokeObjectURL(u); dropFile(x, "مقدرناش نجهز " + x.name + "، جرب صورة تانية."); }
+    };
+    im.onerror = function () { URL.revokeObjectURL(u); dropFile(x, "الصورة " + x.name + " ماتفتحتش، جرب صورة تانية."); };
+    im.src = u;
+  }
+  function dropFile(x, msg) {
+    FILES = FILES.filter(function (y) { return y !== x; });
+    drawFiles(); var m = $("m"); if (m) m.textContent = msg;
+    syncBtn(); filesSave();
+  }
+
+  function initFiles() {
+    var inp = $("qph"); if (!inp) return;
+    filesLoad();
+    $("fl").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rm]"); if (!b) return;
+      FILES.splice(+b.dataset.rm, 1); drawFiles(); filesSave();
+      var m = $("m"); if (m) m.textContent = "";
+      syncBtn();
+    });
+    inp.addEventListener("change", function () {
+      var fs = this.files ? Array.prototype.slice.call(this.files) : [], msg = [];
+      var tot = FILES.reduce(function (s, x) { return s + x.size; }, 0);
+      fs.forEach(function (f) {
+        var nm = f.name || "ملف";
+        if (!isImg(f) && !isPdf(f)) { msg.push(nm + ": نوع الملف مش مدعوم. صور أو PDF بس."); return; }
+        if (f.size > MXF) { msg.push(nm + ": أكبر من ٥ ميجا."); return; }
+        if (FILES.length >= MXN) { msg.push("أقصى عدد ملفات ٨."); return; }
+        if (tot + f.size > MXT) { msg.push(nm + ": الإجمالي هيعدي ١٥ ميجا."); return; }
+        tot += f.size;
+        FILES.push({ f: f, name: nm, size: f.size, mime: f.type || (isPdf(f) ? "application/pdf" : "image/jpeg"), busy: 0, dataUrl: "", b64: "", thumb: "" });
+      });
+      this.value = "";
+      drawFiles();
+      var m = $("m"); if (m) m.textContent = msg.join(" ");
+      FILES.filter(function (x) { return !x.dataUrl && !x.busy; }).forEach(prepFile);
+      syncBtn();
+    });
+  }
+
+  /* ===== الإكسل (زي الموقع الحالي بالظبط) ===== */
+  var CRC = (function () {
+    var t = [], c, n, k;
+    for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function u8(s) { return new TextEncoder().encode(s); }
+  function zip(files) {
+    var P = [], C = [], off = 0;
+    files.forEach(function (f) {
+      var nm = u8(f[0]), d = u8(f[1]), cr = crc32(d), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, cr, true); h.setUint32(18, d.length, true);
+      h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      P.push(new Uint8Array(h.buffer), nm, d);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, cr, true);
+      c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      C.push(new Uint8Array(c.buffer), nm); off += 30 + nm.length + d.length;
+    });
+    var cs = 0; C.forEach(function (x) { cs += x.length; });
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob(P.concat(C, [new Uint8Array(e.buffer)]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function xesc(t) { return String(t).replace(/[&<>"\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] || "" }); }
+  function xlsx(rows, H0) {
+    var cn = "ABCDE", x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="44" customWidth="1"/><col min="4" max="4" width="12" customWidth="1"/><col min="5" max="5" width="12" customWidth="1"/></cols><sheetData>';
+    rows.forEach(function (r, i) {
+      x += '<row r="' + (i + 1) + '">';
+      r.forEach(function (v, k) {
+        var a = cn[k] + (i + 1);
+        if (i > H0 && k == 4 && v !== "" && !isNaN(parseFloat(v)) && isFinite(v)) x += '<c r="' + a + '"><v>' + parseFloat(v) + '</v></c>';
+        else x += '<c r="' + a + '" t="inlineStr"' + ((i == H0 || (i < H0 && k == 0)) ? ' s="1"' : '') + '><is><t xml:space="preserve">' + xesc(v) + '</t></is></c>';
+      });
+      x += '</row>';
+    });
+    x += '</sheetData></worksheet>';
+    var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    return zip([["[Content_Types].xml", H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ["_rels/.rels", H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml", H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="طلب عرض سعر" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ["xl/_rels/workbook.xml.rels", H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ["xl/styles.xml", H + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ["xl/worksheets/sheet1.xml", x]]);
+  }
+
+  function ph() {
+    var el = $("qt");
+    var v = (el ? el.value : "").replace(/[\u0660-\u0669]/g, function (d) { return "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d); }).replace(/[\s\-().]/g, "");
+    v = v.replace(/^(\+|00)?20/, "0");
+    return /^01[0125]\d{8}$/.test(v) ? v : "";
+  }
+
+  function rowsNow() {
+    var R = [], nm = String(S.cust.name || "").trim(), pj = String(S.cust.project || "").trim();
+    R.push(["اسم العميل", nm]);
+    R.push(["رقم الموبايل", ph()]);
+    if (pj) R.push(["المشروع", pj]);
+    R.push([]);
+    var H0 = R.length;
+    R.push(["الماركة", "القائمة", "البند", "الوحدة", "الكمية"]);
+    S.items.forEach(function (x) { R.push([x.br || "", x.ls || "", x.n + (x.s ? " " + x.s : ""), x.u || "", x.q]); });
+    S.extra.forEach(function (x) {
+      var a = String(x.a || "").trim(), o = String(x.o || "").trim();
+      if (a) R.push(["", "", a + (o ? " (" + o + ")" : ""), "", x.q]);
+    });
+    return { R: R, H: H0 };
+  }
+
+  function itemsNow() {
+    var out = [];
+    S.items.forEach(function (x) { out.push({ brand: x.br || "", list: x.ls || "", item: x.n + (x.s ? " " + x.s : ""), unit: x.u || "", qty: String(x.q) }); });
+    S.extra.forEach(function (x) {
+      var a = String(x.a || "").trim(), o = String(x.o || "").trim();
+      if (a) out.push({ brand: "", list: "", item: a + (o ? " (" + o + ")" : ""), unit: "", qty: String(x.q) });
+    });
+    return out;
+  }
+
+  function saveXlsx() {
+    var c = rowsNow();
+    try {
+      var b = xlsx(c.R, c.H), a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = "renova-quote.xlsx";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { a.remove(); }, 1500);
+    } catch (e) { var m = $("m"); if (m) m.textContent = "مقدرناش نجهز ملف الإكسل."; }
+  }
+
+  function waText() {
+    var L = [];
+    S.items.forEach(function (x) {
+      L.push({ a: x.n + (x.s ? " (" + LR(x.s) + ")" : "") + " - " + x.m + " [كود " + x.id + "]", q: x.q, u: x.u });
+    });
+    S.extra.forEach(function (x) {
+      var a = String(x.a || "").trim(), o = String(x.o || "").trim();
+      if (a) L.push({ a: a, q: x.q, u: "", o: o });
+    });
+    return L;
+  }
+
+  function chk() {
+    var m = $("m");
+    if (!ph()) { m.textContent = "اكتب رقم موبايل مصري صحيح، زي 01012345678"; if ($("qt")) $("qt").focus(); return 0; }
+    if (!S.items.length && !nLines()) {
+      if (FILES.length) return 1;
+      m.textContent = "أضف بند واحد على الأقل أو ارفق صورة أو PDF";
+      return 0;
+    }
+    var bad = false;
+    S.items.forEach(function (x) { if (!String(x.q).trim()) bad = true; });
+    S.extra.forEach(function (x) { if (String(x.a || "").trim() && !String(x.q || "").trim()) bad = true; });
+    if (bad) { m.textContent = "اكتب الكمية لكل بند"; return 0; }
+    m.textContent = "";
+    return 1;
+  }
+
+  function sendText() {
+    if (!chk()) return;
+    var nm = String(S.cust.name || "").trim(), p = String(S.cust.project || "").trim();
+    var t = "طلب عرض سعر من موقع رينوفا\n\n" + (p ? "المشروع: " + p + "\n\n" : "");
+    waText().forEach(function (x, i) {
+      t += (i + 1) + ". " + x.a + " - الكمية: " + x.q + (x.u ? " " + x.u : "") + (x.o ? " - ملاحظات: " + x.o : "") + "\n";
+    });
+    if (nm) t += "\nمن: " + nm;
+    t += "\nالموبايل: " + ph();
+    window.open("https://wa.me/" + OWNER + "?text=" + encodeURIComponent(t), "_blank");
+  }
+
+  function snapshot() {
+    var c = rowsNow();
+    var snap = {
+      name: String(S.cust.name || "").trim(), phone: ph(), project: String(S.cust.project || "").trim(),
+      lines: itemsNow(), rows: c.R, H: c.H, files: FILES.length, at: new Date().toISOString()
+    };
+    try { localStorage.setItem(LKEY, JSON.stringify(snap)); } catch (e) { }
+    return snap;
+  }
+
+  function submit() {
+    var m = $("m"), btn = $("sbtn");
+    if (!chk()) return;
+    var items = itemsNow();
+    if (!items.length && FILES.length) items = [{ brand: "", list: "", item: "صورة طلب", unit: "", qty: "" }];
+    if (FILES.some(function (x) { return x.busy; })) { m.textContent = "استنى لحد ما الملفات تتجهز."; return; }
+    var data = { name: String(S.cust.name || "").trim(), phone: ph(), project: String(S.cust.project || "").trim(), items: items };
+    if (FILES.length) {
+      data.files = FILES.map(function (x) { return { name: x.name, mime: x.mime || "application/octet-stream", data: x.b64 }; });
+      var ph0 = FILES.filter(function (x) { return /^image\//.test(x.mime || ""); })[0] || FILES[0];
+      data.photo = ph0.dataUrl;
+    }
+    var fail = $("fail");
+    if (fail) fail.style.display = "none";
+    btn.disabled = true;
+    var old = btn.textContent;
+    btn.textContent = "جاري الإرسال...";
+    fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, mode: "no-cors", body: JSON.stringify(data) })
+      .then(function () {
+        snapshot(); clearOrder();
+        var gone = false;
+        var go = function () { if (gone) return; gone = true; location.href = "done.html"; };
+        dbSet("files", []).then(go, go);
+        setTimeout(go, 500);
+      })
+      .catch(function () {
+        btn.disabled = false; btn.textContent = old;
+        if (fail) { fail.style.display = "block"; fail.scrollIntoView({ block: "nearest" }); }
+        else m.textContent = "الطلب ماوصلش. اتأكد من النت وجرب تاني، أو ابعته على واتساب.";
+      });
+  }
+
+  /* ===== صفحة قسم (كتالوج) ===== */
+  var ST = { c: 0, b: 0, l: -1, g: "", q: "" };
+
+  function U(it, g) { if (it.u) return it.u; return g === "مواسير" ? (/^\s*ماسور/.test(it.n) ? "ماسورة" : "متر") : "عدد"; }
+  function curL(i) { var b = CATS[ST.c].b[ST.b]; return b.l[i == null ? (ST.l < 0 ? 0 : ST.l) : i]; }
+  function catUrl(id) { return id === "plumbing" ? "plumbing.html" : (id === "electric" ? "electric.html" : "soon.html?c=" + id); }
+
+  var REAL = [{ id: "plumbing", n: "سباكة" }, { id: "electric", n: "كهرباء" }];
+  function realCats() {
+    if (typeof CATS !== "undefined" && CATS && CATS.length) return CATS.map(function (c) { return { id: c.id, n: c.n }; });
+    return REAL;
+  }
+  function chipRow(activeId) {
+    var h = "";
+    realCats().forEach(function (c) {
+      h += '<a class="chip' + (c.id === activeId ? " on" : "") + '" href="' + catUrl(c.id) + '">' + esc(c.n) + '</a>';
+    });
+    SOON.forEach(function (s) {
+      h += '<a class="chip soon' + (s.id === activeId ? " on" : "") + '" href="soon.html?c=' + s.id + '">' + esc(s.n) + ' (قريبًا)</a>';
+    });
+    return h;
+  }
+  function drawCats() {
+    var id = (typeof CATS !== "undefined" && CATS[ST.c]) ? CATS[ST.c].id : "";
+    $("cc").innerHTML = chipRow(id);
+  }
+  function drawSel() {
+    var c = CATS[ST.c], h = "";
+    c.b.forEach(function (b, i) { h += '<option value="' + i + '"' + (i === ST.b ? " selected" : "") + '>' + esc(b.n) + '</option>'; });
+    $("sb").innerHTML = h;
+    var bl = c.b[ST.b].l;
+    h = bl.length > 1 ? '<option value="-1"' + (ST.l < 0 ? " selected" : "") + '>كل قوائم الماركة</option>' : "";
+    bl.forEach(function (l, i) { h += '<option value="' + i + '"' + (i === ST.l ? " selected" : "") + '>' + esc(l.t) + '</option>'; });
+    ST.l = -1;
+    $("sl").innerHTML = h;
+    $("sl").hidden = bl.length < 2;
+  }
+  function drawList() {
+    var c = CATS[ST.c], b = c.b[ST.b], ls = ST.l < 0 ? b.l : [b.l[ST.l]], l0 = ls[0], im = "";
+    ls.forEach(function (l) { if (!im && l.img) im = IMG[l.img]; });
+    $("lh").innerHTML = '<div class="lh">' + (im ? '<img src="' + im + '" alt="">' : '') + '<div><b>' + esc(b.n) + '</b><span>' + (ST.l < 0 ? ls.length + " قوائم" : esc(l0.t)) + '</span></div></div>';
+    var gs = [];
+    ls.forEach(function (l) { l.g.forEach(function (x) { if (gs.indexOf(x.g) < 0) gs.push(x.g); }) });
+    var g = '<button type="button" class="chip' + (ST.g == "" ? " on" : "") + '" data-g="">الكل</button>';
+    gs.forEach(function (x) { g += '<button type="button" class="chip' + (ST.g === x ? " on" : "") + '" data-g="' + esc(x) + '">' + esc(x) + '</button>'; });
+    $("gc").innerHTML = g;
+    var q = ST.q.trim(), h = "", k = 0;
+    var ids = S.items.map(function (z) { return z.id; });
+    gs.forEach(function (gn) {
+      if (ST.g && ST.g !== gn) return;
+      var r = "";
+      ls.forEach(function (l) {
+        var li = b.l.indexOf(l);
+        l.g.forEach(function (x, gi) {
+          if (x.g !== gn) return;
+          x.i.forEach(function (it, ii) {
+            if (q && it.n.indexOf(q) < 0) return;
+            k++;
+            var tg = ST.l < 0 && b.l.length > 1 ? ' <small>' + esc(l.t.replace("لستة ", "")) + '</small>' : "", un = U(it, gn);
+            if (it.s.length) {
+              it.s.forEach(function (sz, si) {
+                var id = it.i + "." + (si + 1);
+                r += '<div class="ir' + (ids.indexOf(id) >= 0 ? " on" : "") + '" role="button" tabindex="0" data-l="' + li + '" data-g="' + gi + '" data-i="' + ii + '" data-s="' + si + '"><span class="pl">+</span><span class="nm">' + esc(it.n) + tg + '</span><span class="sz"><bdi>' + esc(sz || "") + '</bdi></span><span class="un">' + un + '</span></div>';
+              });
+            } else {
+              var id0 = it.i;
+              r += '<div class="ir' + (ids.indexOf(id0) >= 0 ? " on" : "") + '" role="button" tabindex="0" data-l="' + li + '" data-g="' + gi + '" data-i="' + ii + '" data-s="-1"><span class="pl">+</span><span class="nm">' + esc(it.n) + tg + '</span><span class="sz"></span><span class="un">' + un + '</span></div>';
+            }
+          });
+        });
+      });
+      if (r) h += '<div class="gh">' + esc(gn) + '</div>' + r;
+    });
+    $("il").innerHTML = h || '<div class="em" style="padding:14px">مفيش بنود مطابقة.</div>';
+  }
+  function drawAll() { drawCats(); drawSel(); drawList(); drawBk(); }
+
+  function addBk(r) {
+    var l = curL(+r.dataset.l), b = CATS[ST.c].b[ST.b], gn = l.g[+r.dataset.g].g, it = l.g[+r.dataset.g].i[+r.dataset.i], si = +r.dataset.s, un = U(it, gn);
+    var s = si >= 0 ? it.s[si] : "", id = it.i + (si >= 0 ? "." + (si + 1) : ""), f = null;
+    for (var k = 0; k < S.items.length; k++) { if (S.items[k].id === id) { f = S.items[k]; break; } }
+    if (f) f.q = String((parseFloat(f.q) || 0) + 1);
+    else S.items.push({ id: id, n: it.n, s: s, q: "1", u: un, m: b.n + " - " + l.t, br: b.n, ls: (b.l.length > 1 ? l.t : "") });
+    r.classList.add("on");
+    drawBk(); save();
+  }
+
+  function drawBk() {
+    var box = $("bk"); if (!box) return;
+    if (!S.items.length) { box.innerHTML = '<div class="em">لسه ماضفتش بنود. اضغط + على أي بند.</div>'; return; }
+    var h = "";
+    S.items.forEach(function (x, i) {
+      h += '<div class="bi"><div>' + esc(x.n) + (x.s ? ' <small>(<bdi>' + esc(x.s) + '</bdi>)</small>' : '') +
+        '<br><small>' + esc(x.m) + '</small></div>' +
+        '<button type="button" class="x" data-act="rm" data-i="' + i + '" aria-label="حذف">×</button>' +
+        '<div class="q"><button type="button" data-act="dec" data-i="' + i + '">-</button>' +
+        '<input class="qin" data-i="' + i + '" value="' + esc(x.q) + '" inputmode="decimal" aria-label="الكمية">' +
+        '<button type="button" data-act="inc" data-i="' + i + '">+</button><small>' + esc(x.u || "") + '</small></div></div>';
+    });
+    box.innerHTML = h;
+  }
+
+  function qtyStep(list, i, d) {
+    var v = (parseFloat(list[i].q) || 0) + d;
+    if (v < 1) v = 1;
+    list[i].q = String(v);
+  }
+
+  function initCat() {
+    var cid = document.body.getAttribute("data-cat");
+    CATS.forEach(function (c, i) { if (c.id === cid) ST.c = i; });
+    $("sb").addEventListener("change", function () { ST.b = +this.value; ST.l = -1; ST.g = ""; drawSel(); drawList(); });
+    $("sl").addEventListener("change", function () { ST.l = +this.value; ST.g = ""; drawList(); });
+    $("sq").addEventListener("input", function () { ST.q = this.value; drawList(); });
+    $("gc").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-g]"); if (!b) return;
+      ST.g = b.dataset.g; drawList();
+    });
+    $("il").addEventListener("click", function (e) {
+      var r = e.target.closest(".ir"); if (!r) return;
+      addBk(r);
+    });
+    $("il").addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var r = e.target.closest(".ir"); if (!r) return;
+      e.preventDefault(); addBk(r);
+    });
+    $("bk").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]"); if (!b) return;
+      var i = +b.dataset.i;
+      if (b.dataset.act === "rm") S.items.splice(i, 1);
+      else qtyStep(S.items, i, b.dataset.act === "inc" ? 1 : -1);
+      drawBk(); drawList(); save();
+    });
+    $("bk").addEventListener("input", function (e) {
+      if (!e.target.classList.contains("qin")) return;
+      S.items[+e.target.dataset.i].q = e.target.value;
+      save();
+    });
+    drawAll();
+  }
+
+  /* ===== صفحة الطلب ===== */
+  function drawQuoteItems() {
+    var box = $("ql"); if (!box) return;
+    if (!S.items.length) { box.innerHTML = '<div class="empt">لسه مفيش بنود مختارة. <a href="index.html#cats" style="color:var(--b);font-weight:700">اختار من الأقسام</a> أو اكتب بند تحت.</div>'; return; }
+    var h = "";
+    S.items.forEach(function (x, i) {
+      h += '<div class="qi"><div class="nm">' + esc(x.n) + (x.s ? ' <bdi>(' + esc(x.s) + ')</bdi>' : '') +
+        '<small>' + esc(x.m) + '</small></div>' +
+        '<div class="q"><button type="button" data-act="dec" data-i="' + i + '">-</button>' +
+        '<input class="qin" data-i="' + i + '" value="' + esc(x.q) + '" inputmode="decimal" aria-label="الكمية">' +
+        '<button type="button" data-act="inc" data-i="' + i + '">+</button><span class="u">' + esc(x.u || "") + '</span></div>' +
+        '<button type="button" class="x" data-act="rm" data-i="' + i + '" aria-label="حذف">×</button></div>';
+    });
+    box.innerHTML = h;
+  }
+
+  function addExtra() {
+    S.extra.push({ a: "", q: "", o: "" });
+    var box = $("items"), d = document.createElement("div");
+    d.className = "it";
+    d.innerHTML = '<div class="r"><div><label>اسم البند</label><input class="a"></div><div><label>الكمية</label><input class="q" inputmode="decimal"></div></div><label>ملاحظات</label><input class="o">';
+    box.appendChild(d);
+    var a = d.querySelector(".a"); if (a) a.focus();
+    save();
+  }
+
+  function initQuote() {
+    var qn = $("qn"), qt = $("qt"), qp = $("qp");
+    qn.value = S.cust.name || ""; qt.value = S.cust.phone || ""; qp.value = S.cust.project || "";
+    qn.addEventListener("input", function () { S.cust.name = this.value; save(); });
+    qt.addEventListener("input", function () { S.cust.phone = this.value; save(); });
+    qp.addEventListener("input", function () { S.cust.project = this.value; save(); });
+
+    drawQuoteItems();
+    var ql = $("ql");
+    ql.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-act]"); if (!b) return;
+      var i = +b.dataset.i;
+      if (b.dataset.act === "rm") S.items.splice(i, 1);
+      else qtyStep(S.items, i, b.dataset.act === "inc" ? 1 : -1);
+      drawQuoteItems(); save();
+    });
+    ql.addEventListener("input", function (e) {
+      if (!e.target.classList.contains("qin")) return;
+      S.items[+e.target.dataset.i].q = e.target.value;
+      save();
+    });
+
+    // البنود الحرة
+    var box = $("items");
+    S.extra.forEach(function (x) {
+      var d = document.createElement("div");
+      d.className = "it";
+      d.innerHTML = '<div class="r"><div><label>اسم البند</label><input class="a"></div><div><label>الكمية</label><input class="q" inputmode="decimal"></div></div><label>ملاحظات</label><input class="o">';
+      d.querySelector(".a").value = x.a || "";
+      d.querySelector(".q").value = x.q || "";
+      d.querySelector(".o").value = x.o || "";
+      box.appendChild(d);
+    });
+    box.addEventListener("input", function (e) {
+      var row = e.target.closest(".it"); if (!row) return;
+      var i = Array.prototype.indexOf.call(box.children, row);
+      if (!S.extra[i]) return;
+      if (e.target.classList.contains("a")) S.extra[i].a = e.target.value;
+      else if (e.target.classList.contains("q")) S.extra[i].q = e.target.value;
+      else if (e.target.classList.contains("o")) S.extra[i].o = e.target.value;
+      save();
+    });
+    var add = $("addRow"); if (add) add.addEventListener("click", function (e) { e.preventDefault(); addExtra(); });
+
+    initFiles();
+    var sb = $("sbtn"); if (sb) sb.addEventListener("click", function (e) { e.preventDefault(); submit(); });
+    var wx = $("waBtn"); if (wx) wx.addEventListener("click", function (e) { e.preventDefault(); sendText(); });
+    var xl = $("xBtn"); if (xl) xl.addEventListener("click", function (e) { e.preventDefault(); saveXlsx(); });
+    var fr = $("failWa"); if (fr) fr.addEventListener("click", function (e) { e.preventDefault(); sendText(); });
+  }
+
+  /* ===== صفحة التأكيد ===== */
+  function initDone() {
+    var snap = null;
+    try { snap = JSON.parse(localStorage.getItem(LKEY) || "null"); } catch (e) { }
+    var box = $("summ");
+    if (box && snap) {
+      var n = (snap.lines || []).length;
+      var h = '<div><span>الاسم</span><b>' + esc(snap.name || "—") + '</b></div>' +
+        '<div><span>الموبايل</span><b dir="ltr">' + esc(snap.phone || "—") + '</b></div>';
+      if (snap.project) h += '<div><span>المشروع</span><b>' + esc(snap.project) + '</b></div>';
+      h += '<div><span>عدد البنود</span><b>' + n + '</b></div>';
+      if (snap.files) h += '<div><span>المرفقات</span><b>' + snap.files + ' ملف</b></div>';
+      box.innerHTML = h;
+    } else if (box) { box.style.display = "none"; }
+    var xb = $("xBtn");
+    if (xb) {
+      if (snap && snap.rows) xb.addEventListener("click", function (e) {
+        e.preventDefault();
+        try {
+          var b = xlsx(snap.rows, snap.H), a = document.createElement("a");
+          a.href = URL.createObjectURL(b); a.download = "renova-quote.xlsx";
+          document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1500);
+        } catch (err) { }
+      });
+      else xb.style.display = "none";
+    }
+    var nb = $("newBtn");
+    if (nb) nb.addEventListener("click", function (e) { e.preventDefault(); clearOrder(); location.href = "index.html"; });
+  }
+
+  /* ===== صفحة قريبًا ===== */
+  function initSoon() {
+    var id = (new URLSearchParams(location.search)).get("c") || "";
+    var s = null;
+    SOON.forEach(function (x) { if (x.id === id) s = x; });
+    var t = $("soonName"), d = $("soonDesc"), bc = $("soonCrumb");
+    if (s) {
+      if (t) t.textContent = s.n;
+      if (d) d.textContent = s.d;
+      if (bc) bc.textContent = s.n;
+      document.title = s.n + " | رينوفا للتوريدات العمومية";
+    } else {
+      if (t) t.textContent = "قسم جديد";
+      if (bc) bc.textContent = "قسم جديد";
+    }
+    var chips = $("cc");
+    if (chips) chips.innerHTML = chipRow(id);
+  }
+
+  /* ===== مشترك ===== */
+  function initChrome(page) {
+    var m = $("menuBtn"), nav = $("nav");
+    if (m && nav) m.addEventListener("click", function () {
+      var on = nav.classList.toggle("on");
+      m.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+    document.querySelectorAll("nav a").forEach(function (a) {
+      a.addEventListener("click", function () { if (nav) nav.classList.remove("on"); });
+      var href = a.getAttribute("href") || "";
+      if (page === "home" && (href === "index.html")) a.classList.add("on");
+      if (page === "quote" && href === "quote.html") a.classList.add("on");
+      if (page === "cat" && href === "index.html#cats") a.classList.add("on");
+    });
+    var bar = $("obar");
+    if (bar) {
+      var ob = $("obBtn");
+      if (ob) ob.setAttribute("href", "quote.html");
+    }
+    updateBar();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    var page = document.body.getAttribute("data-page") || "home";
+    initChrome(page);
+    if (page === "cat") initCat();
+    else if (page === "quote") initQuote();
+    else if (page === "done") initDone();
+    else if (page === "soon") initSoon();
+  });
+})();
