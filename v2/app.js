@@ -3,7 +3,7 @@
   'use strict';
 
   var OWNER = "201501039999";
-  var EP = "https://script.google.com/macros/s/AKfycbwOyEbKN0vjk1bfSHjdvBXQVPcxI9ZoUTaLqj7gueQbTLB-S-M-PHvubCGFpASbNIx8mw/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbz5Xrb3Dx_nMhcPH50bPGtxNaW1Gc0WeLHTelVJ93x1NE3Yh_p3FK6EbQFdtRbAO3S6DQ/exec";
   var KEY = "renova.v2.order.v1", LKEY = "renova.v2.last.v1";
 
   var SOON = [
