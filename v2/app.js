@@ -340,8 +340,25 @@
     return snap;
   }
 
+  var ACK_WORD = /^\s*(ok|okay|success|done|saved|true|تم)\s*[.!]?\s*$/i;
+  function ackOk(status, text) {
+    if (!(status >= 200 && status < 300)) return false;
+    var t = String(text == null ? "" : text).trim();
+    if (!t) return false;
+    if (ACK_WORD.test(t)) return true;
+    var j = null;
+    try { j = JSON.parse(t); } catch (e) { }
+    if (j && typeof j === "object") {
+      if (j.ok === true || j.success === true || j.saved === true || j.stored === true) return true;
+      var r = String(j.result || j.status || "").toLowerCase();
+      if (r === "ok" || r === "success" || r === "saved" || r === "true") return true;
+      if (typeof j.row === "number" && j.row > 0) return true;
+    }
+    return false;
+  }
+
   function submit() {
-    var m = $("m"), btn = $("sbtn");
+    var m = $("m"), btn = $("sbtn"), fail = $("fail");
     if (!chk()) return;
     var items = itemsNow();
     if (!items.length && FILES.length) items = [{ brand: "", list: "", item: "صورة طلب", unit: "", qty: "" }];
@@ -352,13 +369,33 @@
       var ph0 = FILES.filter(function (x) { return /^image\//.test(x.mime || ""); })[0] || FILES[0];
       data.photo = ph0.dataUrl;
     }
-    var fail = $("fail");
     if (fail) fail.style.display = "none";
     btn.disabled = true;
     var old = btn.textContent;
     btn.textContent = "جاري الإرسال...";
-    fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, mode: "no-cors", body: JSON.stringify(data) })
-      .then(function () {
+    m.textContent = "";
+    var settled = false;
+    // Only a readable, positive acknowledgment from the endpoint counts as a receipt.
+    // Anything else keeps the order on the phone and shows the honest state.
+    var notConfirmed = function () {
+      if (settled) return;
+      settled = true;
+      btn.disabled = false; btn.textContent = old;
+      if (fail) { fail.style.display = "block"; fail.scrollIntoView({ block: "nearest" }); }
+    };
+    var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+    var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data), cache: "no-store" };
+    if (ctl) opts.signal = ctl.signal;
+    fetch(EP, opts)
+      .then(function (r) {
+        return r.text().then(function (t) { return { s: r.status, t: t }; }, function () { return { s: r.status, t: "" }; });
+      })
+      .then(function (res) {
+        clearTimeout(timer);
+        if (settled) return;
+        if (!ackOk(res.s, res.t)) { notConfirmed(); return; }
+        settled = true;
         snapshot(); clearOrder();
         var gone = false;
         var go = function () { if (gone) return; gone = true; location.href = "done.html"; };
@@ -366,9 +403,8 @@
         setTimeout(go, 500);
       })
       .catch(function () {
-        btn.disabled = false; btn.textContent = old;
-        if (fail) { fail.style.display = "block"; fail.scrollIntoView({ block: "nearest" }); }
-        else m.textContent = "الطلب ماوصلش. اتأكد من النت وجرب تاني، أو ابعته على واتساب.";
+        clearTimeout(timer);
+        notConfirmed();
       });
   }
 
