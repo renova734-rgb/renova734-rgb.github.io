@@ -9,7 +9,6 @@
   var SOON = [
     { id: "cables", n: "كابلات", d: "كابلات كهرباء وتوصيلات للمواقع." },
     { id: "network", n: "تركيب شبكات", d: "مستلزمات وتركيب الشبكات." },
-    { id: "insulation", n: "مواد العزل", d: "مواد عزل للمباني والمنشآت." },
     { id: "safety", n: "سلامة صناعية وإطفاء", d: "معدات السلامة والإطفاء." },
     { id: "sheet", n: "صاج وعلب وزوايا", d: "صاج وعلب وزوايا للتشغيل والتركيب." },
     { id: "tools", n: "عدد وأدوات يدوية وكهربائية", d: "أدوات للتشغيل اليومي في المواقع." },
@@ -378,9 +377,14 @@
 
   function U(it, g) { if (it.u) return it.u; return g === "مواسير" ? (/^\s*ماسور/.test(it.n) ? "ماسورة" : "متر") : "عدد"; }
   function curL(i) { var b = CATS[ST.c].b[ST.b]; return b.l[i == null ? (ST.l < 0 ? 0 : ST.l) : i]; }
-  function catUrl(id) { return id === "plumbing" ? "plumbing.html" : (id === "electric" ? "electric.html" : "soon.html?c=" + id); }
+  function catUrl(id) {
+    if (id === "plumbing") return "plumbing.html";
+    if (id === "electric") return "electric.html";
+    if (id === "insulation") return "insulation.html";
+    return "soon.html?c=" + id;
+  }
 
-  var REAL = [{ id: "plumbing", n: "سباكة" }, { id: "electric", n: "كهرباء" }];
+  var REAL = [{ id: "plumbing", n: "سباكة" }, { id: "electric", n: "كهرباء" }, { id: "insulation", n: "مواد العزل" }];
   function realCats() {
     if (typeof CATS !== "undefined" && CATS && CATS.length) return CATS.map(function (c) { return { id: c.id, n: c.n }; });
     return REAL;
