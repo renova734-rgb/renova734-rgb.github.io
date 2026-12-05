@@ -422,10 +422,11 @@
     if (id === "plumbing") return "plumbing.html";
     if (id === "electric") return "electric.html";
     if (id === "insulation") return "insulation.html";
+    if (id === "adhesive") return "adhesive.html";
     return "soon.html?c=" + id;
   }
 
-  var REAL = [{ id: "plumbing", n: "سباكة" }, { id: "electric", n: "كهرباء" }, { id: "insulation", n: "مواد العزل" }];
+  var REAL = [{ id: "plumbing", n: "سباكة" }, { id: "electric", n: "كهرباء" }, { id: "insulation", n: "مواد العزل" }, { id: "adhesive", n: "الواصق والفواصل" }];
   function realCats() {
     if (typeof CATS !== "undefined" && CATS && CATS.length) return CATS.map(function (c) { return { id: c.id, n: c.n }; });
     return REAL;
