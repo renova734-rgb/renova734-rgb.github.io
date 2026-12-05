@@ -248,7 +248,7 @@ function sendText(){var m=$("m"),c=collect(),L=c.L;if(!chk(L,m))return;var nm=$(
 var t="طلب عرض سعر من موقع رينوفا\n\n"+(p?"المشروع: "+p+"\n\n":"");
 L.forEach(function(x,i){t+=(i+1)+". "+x.a+" - الكمية: "+x.q+(x.u?" "+x.u:"")+(x.o?" - ملاحظات: "+x.o:"")+"\n"});
 if(nm)t+="\nمن: "+nm;t+="\nالموبايل: "+ph();window.open("https://wa.me/"+OWNER+"?text="+encodeURIComponent(t),"_blank")}
-var EP="https://script.google.com/macros/s/AKfycbxELY5CwezRh3XVsqaB57e1uTEPQoNI4osPPrYGNZIG0BDTlh9TLR1aeHHnQZM9ubcU7Q/exec";
+var EP="https://script.google.com/macros/s/AKfycbwOyEbKN0vjk1bfSHjdvBXQVPcxI9ZoUTaLqj7gueQbTLB-S-M-PHvubCGFpASbNIx8mw/exec";
 function saveXlsx(){var c=collect();try{var b=xlsx(c.R,c.H),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="renova-quote.xlsx";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1500)}catch(e){$("m").textContent="مقدرناش نجهز ملف الإكسل."}}
 var FILES=[],MXN=8,MXF=5*1024*1024,MXT=15*1024*1024;
 function fsz(b){return b>=1048576?(b/1048576).toFixed(1)+" ميجا":Math.max(1,Math.round(b/1024))+" كيلو"}
