@@ -7,7 +7,6 @@
   var KEY = "renova.v2.order.v1", LKEY = "renova.v2.last.v1";
 
   var SOON = [
-    { id: "cables", n: "كابلات", d: "كابلات كهرباء وتوصيلات للمواقع." },
     { id: "network", n: "تركيب شبكات", d: "مستلزمات وتركيب الشبكات." },
     { id: "safety", n: "سلامة صناعية وإطفاء", d: "معدات السلامة والإطفاء." },
     { id: "sheet", n: "صاج وعلب وزوايا", d: "صاج وعلب وزوايا للتشغيل والتركيب." },
@@ -302,9 +301,27 @@
     return L;
   }
 
+  function ferr(id, t, input) {
+    var e = $(id); if (e) e.textContent = t || "";
+    var i = input ? $(input) : null;
+    if (i) { if (t) i.classList.add("bad"); else i.classList.remove("bad"); }
+  }
+
   function chk() {
     var m = $("m");
-    if (!ph()) { m.textContent = "اكتب رقم موبايل مصري صحيح، زي 01012345678"; if ($("qt")) $("qt").focus(); return 0; }
+    ferr("en", "", "qn"); ferr("ep", "", "qt");
+    if (!String(S.cust.name || "").trim()) {
+      m.textContent = "";
+      ferr("en", "اكتب اسمك", "qn");
+      if ($("qn")) $("qn").focus();
+      return 0;
+    }
+    if (!ph()) {
+      m.textContent = "";
+      ferr("ep", "اكتب رقم موبايل مصري صحيح، زي 01012345678", "qt");
+      if ($("qt")) $("qt").focus();
+      return 0;
+    }
     if (!S.items.length && !nLines()) {
       if (FILES.length) return 1;
       m.textContent = "أضف بند واحد على الأقل أو ارفق صورة أو PDF";
@@ -362,6 +379,15 @@
     return false;
   }
 
+  // رقم الطلب اللي بيرجع من السيرفر (زي RNV-261205-0001)
+  function ackOrder(text) {
+    try {
+      var j = JSON.parse(String(text == null ? "" : text));
+      if (j && typeof j === "object") return String(j.order || j.orderNo || j.no || "");
+    } catch (e) { }
+    return "";
+  }
+
   function submit() {
     var m = $("m"), btn = $("sbtn"), fail = $("fail");
     if (!chk()) return;
@@ -401,7 +427,13 @@
         if (settled) return;
         if (!ackOk(res.s, res.t)) { notConfirmed(); return; }
         settled = true;
-        snapshot(); clearOrder();
+        var snap = snapshot();
+        var ord = ackOrder(res.t);
+        if (ord) {
+          snap.no = ord;
+          try { localStorage.setItem(LKEY, JSON.stringify(snap)); } catch (e) { }
+        }
+        clearOrder();
         var gone = false;
         var go = function () { if (gone) return; gone = true; location.href = "done.html"; };
         dbSet("files", []).then(go, go);
@@ -590,8 +622,8 @@
   function initQuote() {
     var qn = $("qn"), qt = $("qt"), qp = $("qp");
     qn.value = S.cust.name || ""; qt.value = S.cust.phone || ""; qp.value = S.cust.project || "";
-    qn.addEventListener("input", function () { S.cust.name = this.value; save(); });
-    qt.addEventListener("input", function () { S.cust.phone = this.value; save(); });
+    qn.addEventListener("input", function () { S.cust.name = this.value; if (String(this.value).trim()) ferr("en", "", "qn"); save(); });
+    qt.addEventListener("input", function () { S.cust.phone = this.value; if (ph()) ferr("ep", "", "qt"); save(); });
     qp.addEventListener("input", function () { S.cust.project = this.value; save(); });
 
     drawQuoteItems();
@@ -645,7 +677,9 @@
     var box = $("summ");
     if (box && snap) {
       var n = (snap.lines || []).length;
-      var h = '<div><span>الاسم</span><b>' + esc(snap.name || "—") + '</b></div>' +
+      var h = '';
+      if (snap.no) h += '<div><span>رقم الطلب</span><b dir="ltr" style="font-size:16px;letter-spacing:.6px">' + esc(snap.no) + '</b></div>';
+      h += '<div><span>الاسم</span><b>' + esc(snap.name || "—") + '</b></div>' +
         '<div><span>الموبايل</span><b dir="ltr">' + esc(snap.phone || "—") + '</b></div>';
       if (snap.project) h += '<div><span>المشروع</span><b>' + esc(snap.project) + '</b></div>';
       h += '<div><span>عدد البنود</span><b>' + n + '</b></div>';
@@ -658,7 +692,7 @@
         e.preventDefault();
         try {
           var b = xlsx(snap.rows, snap.H), a = document.createElement("a");
-          a.href = URL.createObjectURL(b); a.download = "renova-quote.xlsx";
+          a.href = URL.createObjectURL(b); a.download = (snap.no ? "renova-order-" + snap.no : "renova-quote") + ".xlsx";
           document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1500);
         } catch (err) { }
       });

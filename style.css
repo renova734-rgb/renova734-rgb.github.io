@@ -49,6 +49,11 @@ input,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--l);border-r
 input:focus,textarea:focus{outline:0;border-color:var(--b2)}
 .r{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .msg{font-size:13px;color:#B3261E;min-height:20px;margin-top:8px}
+.req{color:#B3261E;font-weight:700}
+.hint{font-size:13px;color:var(--g);margin:8px 0 0}
+.ferr{color:#B3261E;font-size:13px;margin:6px 0 0;font-weight:600}
+.ferr:empty{display:none}
+input.bad{border-color:#B3261E!important;box-shadow:0 0 0 3px rgba(179,38,30,.10)}
 .app{background:var(--bd);color:#fff;border-radius:14px;padding:34px;display:flex;gap:24px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .app h2{color:#fff}.app p{margin:6px 0 0;color:#cfdcf5;max-width:560px}
 .ct{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}

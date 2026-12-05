@@ -21,7 +21,8 @@
 </div></div>
 <section class="pg"><div class="w two q">
 <form onsubmit="return false">
-<div class="fl"><div><label for="qn">الاسم</label><input id="qn" autocomplete="name"></div><div><label for="qt">رقم الموبايل</label><input id="qt" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" style="text-align:right"></div><div><label for="qp">المشروع (اختياري)</label><input id="qp"></div></div>
+<div class="fl"><div><label for="qn">الاسم <span class="req">*</span></label><input id="qn" autocomplete="name" required aria-required="true"><p class="ferr" id="en" role="alert"></p></div><div><label for="qt">رقم الموبايل <span class="req">*</span></label><input id="qt" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" dir="ltr" style="text-align:right" required aria-required="true"><p class="ferr" id="ep" role="alert"></p></div><div><label for="qp">المشروع (اختياري)</label><input id="qp"></div></div>
+<p class="hint">الاسم ورقم الموبايل مطلوبين، مش بنقدر نبعت الطلب من غيرهم.</p>
 
 <h3 class="sec">بنودك</h3>
 <div id="ql"></div>
