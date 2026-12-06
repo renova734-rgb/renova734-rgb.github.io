@@ -202,3 +202,7 @@ h3.sec{margin:22px 0 8px;font-size:16px;color:var(--bd)}
   .hero .bt{gap:8px}
   .hero .bt .btn{padding:11px 12px}
 }
+
+/* رسالة انتظار عرض السعر */
+.note{margin-top:12px;padding:12px 14px;border:1px solid #BFD3F2;background:#EEF4FF;color:#0B3A82;border-radius:10px;font-size:15px;font-weight:600}
+.note[hidden]{display:none}

@@ -735,7 +735,7 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var name = $("ln").value.trim(), phone = $("lp").value.trim(), order = $("lo").value.trim();
-      m.textContent = ""; out.innerHTML = "";
+      m.textContent = ""; out.innerHTML = ""; if ($("lnote")) { $("lnote").hidden = true; $("lnote").textContent = ""; }
       if (!name || !phone || !order) { m.textContent = "اكتب الاسم ورقم الموبايل ورقم الطلب."; return; }
       btn.disabled = true; var old = btn.textContent; btn.textContent = "لحظة...";
       var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
@@ -744,8 +744,10 @@
       if (ctl) opts.signal = ctl.signal;
       fetch(EP, opts).then(function (r) { return r.json(); }).then(function (j) {
         clearTimeout(t);
+        var nt = $("lnote");
         if (j && j.ok === true && j.quote) { out.innerHTML = drawQuote(j.quote, j.order || order); $("lf").style.display = "none"; window.scrollTo(0, 0); }
-        else { m.textContent = (j && j.error) ? String(j.error) : "حصلت مشكلة، جرب تاني."; }
+        else if (j && j.pending === true) { if (nt) { nt.textContent = j.error || "جاري عمل عرض السعر لسيادتكم"; nt.hidden = false; } else { m.textContent = String(j.error || ""); } }
+        else { if (nt) nt.hidden = true; m.textContent = (j && j.error) ? String(j.error) : "حصلت مشكلة، جرب تاني."; }
       }).catch(function () { clearTimeout(t); m.textContent = "مقدرناش نوصل للسيرفر، جرب تاني بعد شوية."; })
         .then(function () { btn.disabled = false; btn.textContent = old; });
     });
