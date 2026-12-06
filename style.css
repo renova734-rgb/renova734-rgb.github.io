@@ -24,7 +24,7 @@ nav a{padding:4px 0;border-bottom:2px solid transparent}nav a:hover{border-color
 h1{font-size:40px;line-height:1.35;margin:0 0 14px;color:var(--bd)}
 h1 span{color:var(--b2)}
 .hero p{color:var(--g);font-size:18px;margin:0 0 26px;max-width:520px}
-.hero .bt{display:flex;gap:12px;flex-wrap:wrap}
+.hero .bt{display:flex;gap:12px;flex-wrap:wrap;max-width:400px}
 .hero .img{background:#fff;border:1px solid var(--l);border-radius:14px;padding:26px 22px;border-bottom:5px solid var(--o)}
 .hero .img img{width:100%;display:block}
 .stats{background:var(--b);color:#fff}
