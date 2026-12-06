@@ -196,3 +196,9 @@ h3.sec{margin:22px 0 8px;font-size:16px;color:var(--bd)}
 .qt2 th{background:var(--bg);color:var(--bd);font-size:13px}
 .qt2 tr:last-child td{border-bottom:0}
 .lk-w{max-width:520px;margin:0 auto}
+
+/* على الموبايل: زرارين عرض السعر يفضلوا جنب بعض */
+@media (max-width:520px){
+  .hero .bt{gap:8px}
+  .hero .bt .btn{padding:11px 12px}
+}
