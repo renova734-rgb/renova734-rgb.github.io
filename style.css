@@ -1,3 +1,5 @@
+@font-face{font-family:"Noto Sans Arabic";font-style:normal;font-weight:400 500;font-display:swap;src:url(fonts/noto-arabic-400.woff) format("woff")}
+@font-face{font-family:"Noto Sans Arabic";font-style:normal;font-weight:600 900;font-display:swap;src:url(fonts/noto-arabic-700.woff) format("woff")}
 :root{--b:#0B3D91;--b2:#1558C0;--bd:#082B68;--o:#F5A623;--bg:#F3F6FB;--t:#14213D;--g:#5E6C84;--l:#D9E1EF}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font-family:"Noto Sans Arabic",Tahoma,Roboto,sans-serif;color:var(--t);background:#fff;line-height:1.8;font-size:16px}
@@ -173,3 +175,16 @@ body.has-bar{padding-bottom:78px}
 @media(max-width:860px){.two.q{grid-template-columns:1fr}}
 h3.sec{margin:22px 0 8px;font-size:16px;color:var(--bd)}
 @media(min-width:861px){.obar{display:none!important}body.has-bar{padding-bottom:0}}
+
+/* جملة الركن: احسب تكاليف مشروعك في دقايق */
+.hero{position:relative}
+.cost{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--g);margin:0 0 12px}
+.cost .ar{color:var(--o);font-weight:700;transition:transform .15s}
+.cost:hover{color:var(--b)}
+.cost:hover .ar{transform:translateX(-3px)}
+@media(min-width:901px){
+  .cost{position:absolute;top:16px;inset-inline-end:20px;margin:0;background:#fff;border:1px solid var(--l);border-radius:20px;padding:5px 14px;box-shadow:0 1px 2px rgba(11,61,145,.05)}
+}
+
+/* وضوح حروف الروابط في الشريط العلوي */
+.top a{font-size:14px;font-weight:600;letter-spacing:0}
