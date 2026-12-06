@@ -701,6 +701,8 @@
       });
       else xb.style.display = "none";
     }
+    var lk = $("lkBtn");
+    if (lk && snap && snap.no) lk.setAttribute("href", "q.html?o=" + encodeURIComponent(snap.no));
     var nb = $("newBtn");
     if (nb) nb.addEventListener("click", function (e) { e.preventDefault(); clearOrder(); location.href = "index.html"; });
   }
