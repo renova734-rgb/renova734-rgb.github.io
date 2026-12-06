@@ -3,7 +3,7 @@
   'use strict';
 
   var OWNER = "201501039999";
-  var EP = "https://script.google.com/macros/s/AKfycbz5Xrb3Dx_nMhcPH50bPGtxNaW1Gc0WeLHTelVJ93x1NE3Yh_p3FK6EbQFdtRbAO3S6DQ/exec";
+  var EP = "https://script.google.com/macros/s/AKfycbyXCDFsdnjABUMTVOpXZblpAhrU67H5sSmgfkIEoHRTx6dEmkv4ogqoltDmm94isFn5nQ/exec";
   var KEY = "renova.v2.order.v1", LKEY = "renova.v2.last.v1";
 
   var SOON = [
@@ -20,7 +20,7 @@
   function LR(s) { return s && !/[\u0600-\u06FF]/.test(s) ? '\u2066' + s + '\u2069' : s; }
 
   /* ===== حالة الطلب (بتفضل محفوظة بين الصفحات) ===== */
-  var DEF = { v: 1, items: [], extra: [], cust: { name: "", phone: "", project: "" } };
+  var DEF = { v: 1, items: [], extra: [], cust: { name: "", phone: "", project: "", email: "" } };
   var S = load();
 
   function load() {
@@ -327,6 +327,8 @@
       m.textContent = "أضف بند واحد على الأقل أو ارفق صورة أو PDF";
       return 0;
     }
+    var em = String(S.cust.email || "").trim();
+    if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { m.textContent = "الإيميل مش مكتوب صح، اتركه فاضي أو صححه"; if ($("qe")) $("qe").focus(); return 0; }
     var bad = false;
     S.items.forEach(function (x) { if (!String(x.q).trim()) bad = true; });
     S.extra.forEach(function (x) { if (String(x.a || "").trim() && !String(x.q || "").trim()) bad = true; });
@@ -394,7 +396,7 @@
     var items = itemsNow();
     if (!items.length && FILES.length) items = [{ brand: "", list: "", item: "صورة طلب", unit: "", qty: "" }];
     if (FILES.some(function (x) { return x.busy; })) { m.textContent = "استنى لحد ما الملفات تتجهز."; return; }
-    var data = { name: String(S.cust.name || "").trim(), phone: ph(), project: String(S.cust.project || "").trim(), items: items };
+    var data = { name: String(S.cust.name || "").trim(), phone: ph(), project: String(S.cust.project || "").trim(), email: String(S.cust.email || "").trim(), items: items };
     if (FILES.length) {
       data.files = FILES.map(function (x) { return { name: x.name, mime: x.mime || "application/octet-stream", data: x.b64 }; });
       var ph0 = FILES.filter(function (x) { return /^image\//.test(x.mime || ""); })[0] || FILES[0];
@@ -620,7 +622,8 @@
   }
 
   function initQuote() {
-    var qn = $("qn"), qt = $("qt"), qp = $("qp");
+    var qn = $("qn"), qt = $("qt"), qp = $("qp"), qe = $("qe");
+    if (qe) { qe.value = S.cust.email || ""; qe.addEventListener("input", function () { S.cust.email = this.value; save(); }); }
     qn.value = S.cust.name || ""; qt.value = S.cust.phone || ""; qp.value = S.cust.project || "";
     qn.addEventListener("input", function () { S.cust.name = this.value; if (String(this.value).trim()) ferr("en", "", "qn"); save(); });
     qt.addEventListener("input", function () { S.cust.phone = this.value; if (ph()) ferr("ep", "", "qt"); save(); });
@@ -702,6 +705,50 @@
     if (nb) nb.addEventListener("click", function (e) { e.preventDefault(); clearOrder(); location.href = "index.html"; });
   }
 
+
+  /* ===== صفحة شوف عرض سعرك: الفحص كله على السيرفر ===== */
+  function money(n) { var x = Number(n); return isFinite(x) ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : esc(String(n == null ? "" : n)); }
+  function drawQuote(q, order) {
+    var h = '<div class="summ"><div><span>رقم الطلب</span><b dir="ltr">' + esc(order) + '</b></div>';
+    if (q.title) h += '<div><span>العرض</span><b>' + esc(q.title) + '</b></div>';
+    if (q.date) h += '<div><span>التاريخ</span><b>' + esc(q.date) + '</b></div>';
+    if (q.validUntil) h += '<div><span>ساري لحد</span><b>' + esc(q.validUntil) + '</b></div>';
+    h += '</div><div class="qtw"><table class="qt2"><thead><tr><th>البند</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>';
+    (q.lines || []).forEach(function (l) {
+      h += '<tr><td>' + esc(l.item || "") + '</td><td>' + esc(l.unit || "") + '</td><td>' + esc(l.qty == null ? "" : l.qty) + '</td><td>' + (l.price == null ? "" : money(l.price)) + '</td><td>' + (l.total == null ? "" : money(l.total)) + '</td></tr>';
+    });
+    h += '</tbody></table></div><div class="summ">';
+    if (q.subtotal != null) h += '<div><span>الإجمالي قبل الضريبة</span><b>' + money(q.subtotal) + '</b></div>';
+    if (q.vat != null) h += '<div><span>الضريبة</span><b>' + money(q.vat) + '</b></div>';
+    if (q.total != null) h += '<div><span>الإجمالي</span><b>' + money(q.total) + '</b></div>';
+    h += '</div>';
+    if (q.notes) h += '<p class="hint">' + esc(q.notes) + '</p>';
+    return h;
+  }
+  function initLook() {
+    var f = $("lf"), out = $("lres"), m = $("lm"), btn = $("lbtn");
+    var o = (new URLSearchParams(location.search)).get("o") || "";
+    if ($("lo")) $("lo").value = o.replace(/[^A-Za-z0-9-]/g, "").slice(0, 40).toUpperCase();
+    if (!f) return;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = $("ln").value.trim(), phone = $("lp").value.trim(), order = $("lo").value.trim();
+      m.textContent = ""; out.innerHTML = "";
+      if (!name || !phone || !order) { m.textContent = "اكتب الاسم ورقم الموبايل ورقم الطلب."; return; }
+      btn.disabled = true; var old = btn.textContent; btn.textContent = "لحظة...";
+      var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var t = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+      var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "lookup", order: order, name: name, phone: phone }), cache: "no-store" };
+      if (ctl) opts.signal = ctl.signal;
+      fetch(EP, opts).then(function (r) { return r.json(); }).then(function (j) {
+        clearTimeout(t);
+        if (j && j.ok === true && j.quote) { out.innerHTML = drawQuote(j.quote, j.order || order); $("lf").style.display = "none"; window.scrollTo(0, 0); }
+        else { m.textContent = (j && j.error) ? String(j.error) : "حصلت مشكلة، جرب تاني."; }
+      }).catch(function () { clearTimeout(t); m.textContent = "مقدرناش نوصل للسيرفر، جرب تاني بعد شوية."; })
+        .then(function () { btn.disabled = false; btn.textContent = old; });
+    });
+  }
+
   /* ===== صفحة قريبًا ===== */
   function initSoon() {
     var id = (new URLSearchParams(location.search)).get("c") || "";
@@ -750,5 +797,6 @@
     else if (page === "quote") initQuote();
     else if (page === "done") initDone();
     else if (page === "soon") initSoon();
+    else if (page === "look") initLook();
   });
 })();

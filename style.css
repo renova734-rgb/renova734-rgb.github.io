@@ -188,3 +188,11 @@ h3.sec{margin:22px 0 8px;font-size:16px;color:var(--bd)}
 
 /* وضوح حروف الروابط في الشريط العلوي */
 .top a{font-size:14px;font-weight:600;letter-spacing:0}
+
+/* صفحة شوف عرض سعرك */
+.qtw{overflow-x:auto;border:1px solid var(--l);border-radius:12px;background:#fff;margin:14px 0}
+.qt2{width:100%;border-collapse:collapse;font-size:13px}
+.qt2 th,.qt2 td{padding:8px 5px;text-align:start;border-bottom:1px solid var(--l)}
+.qt2 th{background:var(--bg);color:var(--bd);font-size:13px}
+.qt2 tr:last-child td{border-bottom:0}
+.lk-w{max-width:520px;margin:0 auto}
