@@ -715,6 +715,7 @@
   var QUOTE_EXPIRED_MODE = "soft";  // "soft" = العرض يظهر مع تنبيه انتهاء | "hide" = ميتعرضش خالص
   function dnum(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || "")); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; }
   function dstr(n) { var d = new Date(n); return d.getUTCFullYear() + "-" + ("0" + (d.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + d.getUTCDate()).slice(-2); }
+  function ltrd(s) { return '<span dir="ltr">' + esc(s) + '</span>'; }
   function daysText(n) {
     if (n === 1) return "يوم واحد";
     if (n === 2) return "يومين";
@@ -727,10 +728,10 @@
     var end = issue === null ? null : issue + days * 86400000;
     var expired = end !== null && todayNum() > end;
     if (expired && QUOTE_EXPIRED_MODE === "hide") {
-      return '<div class="note warn">العرض ده انتهت صلاحيته في ' + esc(dstr(end)) + '. محتاج عرض سعر جديد من الشركة. <a href="https://wa.me/201501039999" rel="noopener">كلمنا على واتساب</a></div>';
+      return '<div class="note warn">العرض ده انتهت صلاحيته في ' + ltrd(dstr(end)) + '. محتاج عرض سعر جديد من الشركة. <a href="https://wa.me/201501039999" rel="noopener">كلمنا على واتساب</a></div>';
     }
     var h = '';
-    if (expired) h += '<div class="note warn">العرض ده انتهت صلاحيته في ' + esc(dstr(end)) + '. الأسعار تحت للمراجعة بس، ومحتاج عرض سعر جديد من الشركة. <a href="https://wa.me/201501039999" rel="noopener">كلمنا على واتساب</a></div>';
+    if (expired) h += '<div class="note warn">العرض ده انتهت صلاحيته في ' + ltrd(dstr(end)) + '. الأسعار تحت للمراجعة بس، ومحتاج عرض سعر جديد من الشركة. <a href="https://wa.me/201501039999" rel="noopener">كلمنا على واتساب</a></div>';
     h += '<div class="summ">' + (skipOrder ? '' : '<div><span>رقم الطلب</span><b dir="ltr">' + esc(order) + '</b></div>');
     if (q.title) h += '<div><span>العرض</span><b>' + esc(q.title) + '</b></div>';
     h += '<div><span>تاريخ الإصدار</span><b dir="ltr">' + (issue === null ? "غير محدد" : esc(dstr(issue))) + '</b></div>';
@@ -853,7 +854,7 @@
       list.forEach(function (o) {
         h += '<div class="ocard"><div class="summ">' +
           '<div><span>رقم الطلب</span><b dir="ltr">' + esc(o.no) + '</b></div>' +
-          (o.date ? '<div><span>التاريخ</span><b>' + esc(o.date) + '</b></div>' : '') +
+          (o.date ? '<div><span>التاريخ</span><b dir="ltr">' + esc(o.date) + '</b></div>' : '') +
           (o.project ? '<div><span>المشروع</span><b>' + esc(o.project) + '</b></div>' : '') +
           '<div><span>عدد البنود</span><b>' + (o.items || []).length + '</b></div></div>' +
           '<div class="qtw"><table class="qt2"><thead><tr><th>البند</th><th>الوحدة</th><th>الكمية</th></tr></thead><tbody>';
