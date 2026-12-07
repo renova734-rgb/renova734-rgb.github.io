@@ -710,12 +710,35 @@
 
   /* ===== صفحة شوف عرض سعرك: الفحص كله على السيرفر ===== */
   function money(n) { var x = Number(n); return isFinite(x) ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : esc(String(n == null ? "" : n)); }
-  function drawQuote(q, order) {
-    var h = '<div class="summ"><div><span>رقم الطلب</span><b dir="ltr">' + esc(order) + '</b></div>';
+  /* ===== صلاحية عرض السعر: المكان الوحيد اللي بيتغير منه ===== */
+  var QUOTE_VALID_DAYS = 1;         // عدد أيام الصلاحية من تاريخ الإصدار (ميلاد: يوم واحد)
+  var QUOTE_EXPIRED_MODE = "soft";  // "soft" = العرض يظهر مع تنبيه انتهاء | "hide" = ميتعرضش خالص
+  function dnum(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || "")); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; }
+  function dstr(n) { var d = new Date(n); return d.getUTCFullYear() + "-" + ("0" + (d.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + d.getUTCDate()).slice(-2); }
+  function daysText(n) {
+    if (n === 1) return "يوم واحد";
+    if (n === 2) return "يومين";
+    if (n >= 3 && n <= 10) return n + " أيام";
+    return n + " يوم";
+  }
+  function todayNum() { var d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function drawQuote(q, order, skipOrder) {
+    var issue = dnum(q.date), days = QUOTE_VALID_DAYS;
+    var end = issue === null ? null : issue + days * 86400000;
+    var expired = end !== null && todayNum() > end;
+    if (expired && QUOTE_EXPIRED_MODE === "hide") {
+      return '<div class="note warn">العرض ده انتهت صلاحيته في ' + esc(dstr(end)) + '. محتاج عرض سعر جديد من الشركة. <a href="https://wa.me/201501039999" rel="noopener">كلمنا على واتساب</a></div>';
+    }
+    var h = '';
+    if (expired) h += '<div class="note warn">العرض ده انتهت صلاحيته في ' + esc(dstr(end)) + '. الأسعار تحت للمراجعة بس، ومحتاج عرض سعر جديد من الشركة. <a href="https://wa.me/201501039999" rel="noopener">كلمنا على واتساب</a></div>';
+    h += '<div class="summ">' + (skipOrder ? '' : '<div><span>رقم الطلب</span><b dir="ltr">' + esc(order) + '</b></div>');
     if (q.title) h += '<div><span>العرض</span><b>' + esc(q.title) + '</b></div>';
-    if (q.date) h += '<div><span>التاريخ</span><b>' + esc(q.date) + '</b></div>';
-    if (q.validUntil) h += '<div><span>ساري لحد</span><b>' + esc(q.validUntil) + '</b></div>';
-    h += '</div><div class="qtw"><table class="qt2"><thead><tr><th>البند</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>';
+    h += '<div><span>تاريخ الإصدار</span><b dir="ltr">' + (issue === null ? "غير محدد" : esc(dstr(issue))) + '</b></div>';
+    h += '<div><span>تاريخ اليوم</span><b dir="ltr">' + esc(dstr(todayNum())) + '</b></div>';
+    if (q.validUntil) h += '<div><span>ساري لحد</span><b dir="ltr">' + esc(q.validUntil) + '</b></div>';
+    h += '</div>';
+    if (issue !== null) h += '<p class="qval">العرض صالح لمدة ' + daysText(days) + ' من تاريخ الإصدار.</p>';
+    h += '<div class="qtw"><table class="qt2"><thead><tr><th>البند</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>';
     (q.lines || []).forEach(function (l) {
       h += '<tr><td>' + esc(l.item || "") + '</td><td>' + esc(l.unit || "") + '</td><td>' + esc(l.qty == null ? "" : l.qty) + '</td><td>' + (l.price == null ? "" : money(l.price)) + '</td><td>' + (l.total == null ? "" : money(l.total)) + '</td></tr>';
     });
@@ -750,6 +773,125 @@
         else { if (nt) nt.hidden = true; m.textContent = (j && j.error) ? String(j.error) : "حصلت مشكلة، جرب تاني."; }
       }).catch(function () { clearTimeout(t); m.textContent = "مقدرناش نوصل للسيرفر، جرب تاني بعد شوية."; })
         .then(function () { btn.disabled = false; btn.textContent = old; });
+    });
+  }
+
+
+  /* ===== حسابات العملاء ===== */
+  var AKEY = "renova.acct.v1";
+  function accTok() { try { return localStorage.getItem(AKEY) || ""; } catch (e) { return ""; } }
+  function accSetTok(t) { try { if (t) localStorage.setItem(AKEY, t); else localStorage.removeItem(AKEY); } catch (e) { } }
+  function api(body, cb) {
+    fetch(EP, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), cache: "no-store" })
+      .then(function (r) { return r.json(); }).then(cb)
+      .catch(function () { cb({ ok: false, error: "مقدرناش نوصل للسيرفر، جرب تاني بعد شوية." }); });
+  }
+  function note(id, txt) { var n = $(id); if (!n) return; if (txt) { n.textContent = txt; n.hidden = false; } else { n.textContent = ""; n.hidden = true; } }
+  function initAcc() {
+    var tabs = document.querySelectorAll("#atabs .tb");
+    var panes = { login: $("fLogin"), reg: $("fReg"), forgot: $("fForgot"), act: $("fAct"), reset: $("fReset") };
+    function show(k) {
+      Object.keys(panes).forEach(function (x) { if (panes[x]) panes[x].hidden = (x !== k); });
+      Array.prototype.forEach.call(tabs, function (t) { t.classList.toggle("on", t.getAttribute("data-t") === k); });
+      note("anote", "");
+    }
+    Array.prototype.forEach.call(tabs, function (t) { t.addEventListener("click", function () { show(this.getAttribute("data-t")); }); });
+    if (accTok()) location.replace("my.html");
+    var busy = false;
+    function go(btn, body, cb) {
+      if (busy) return; busy = true; var old = btn.textContent; btn.disabled = true; btn.textContent = "لحظة...";
+      api(body, function (j) { busy = false; btn.disabled = false; btn.textContent = old; cb(j); });
+    }
+    if ($("fLogin")) $("fLogin").addEventListener("submit", function (e) {
+      e.preventDefault(); $("m1").textContent = "";
+      go(this.querySelector("button"), { action: "login", username: $("lu").value.trim(), password: $("lpw").value }, function (j) {
+        if (j.ok && j.token) { accSetTok(j.token); location.href = "my.html"; return; }
+        $("m1").textContent = j.error || "حصلت مشكلة، جرب تاني.";
+        if (j.pending) { show("act"); note("anote", "حسابك مش مفعل. اكتب الكود اللي وصلك على إيميلك، أو دوس «ابعت الكود تاني»."); }
+      });
+    });
+    if ($("fReg")) $("fReg").addEventListener("submit", function (e) {
+      e.preventDefault(); $("m2").textContent = "";
+      go(this.querySelector("button"), { action: "register", username: $("ru").value.trim(), email: $("re").value.trim(), phone: $("rp").value.trim(), password: $("rq").value }, function (j) {
+        if (j.ok) { show("act"); note("anote", "بعتنالك كود تفعيل على إيميلك. لو مش لاقيه شوف الـSpam."); return; }
+        $("m2").textContent = j.error || "حصلت مشكلة، جرب تاني.";
+      });
+    });
+    if ($("fAct")) $("fAct").addEventListener("submit", function (e) {
+      e.preventDefault(); $("m3").textContent = "";
+      go(this.querySelector("button"), { action: "activate", username: ($("ru") && $("ru").value.trim()) || "", email: ($("re") && $("re").value.trim()) || "", code: $("ac").value.trim() }, function (j) {
+        if (j.ok) { note("anote", "تم تفعيل حسابك. ادخل باليوزر والباسورد."); show("login"); return; }
+        $("m3").textContent = j.error || "الكود غلط أو انتهى.";
+      });
+    });
+    if ($("resend")) $("resend").addEventListener("click", function () {
+      note("anote", "");
+      go(this, { action: "resend", username: ($("ru") && $("ru").value.trim()) || "", email: ($("re") && $("re").value.trim()) || "" }, function (j) {
+        note("anote", j.ok ? "بعتنا كود جديد على إيميلك." : (j.error || "مقدرناش نبعت الكود دلوقتي."));
+      });
+    });
+    if ($("fForgot")) $("fForgot").addEventListener("submit", function (e) {
+      e.preventDefault(); $("m4").textContent = "";
+      go(this.querySelector("button"), { action: "forgot", email: $("fe").value.trim() }, function (j) {
+        show("reset"); note("anote", "لو الإيميل ده مسجل عندنا، بعتنالك كود. شوف الـSpam كمان.");
+      });
+    });
+    if ($("fReset")) $("fReset").addEventListener("submit", function (e) {
+      e.preventDefault(); $("m5").textContent = "";
+      go(this.querySelector("button"), { action: "reset", email: $("fe").value.trim(), code: $("rc").value.trim(), password: $("rnp").value }, function (j) {
+        if (j.ok) { note("anote", "اتغير الباسورد. ادخل بالباسورد الجديد."); show("login"); return; }
+        $("m5").textContent = j.error || "الكود غلط أو انتهى.";
+      });
+    });
+  }
+  function initMy() {
+    if (!accTok()) { location.replace("account.html"); return; }
+    var box = $("olist"), ui = $("uinfo");
+    function renderOrders(list) {
+      if (!list.length) return '<p class="hint">مفيش طلبات مربوطة بحسابك لسه. دوس «ضيف طلب لحسابي» واكتب رقم الطلب.</p>';
+      var h = "";
+      list.forEach(function (o) {
+        h += '<div class="ocard"><div class="summ">' +
+          '<div><span>رقم الطلب</span><b dir="ltr">' + esc(o.no) + '</b></div>' +
+          (o.date ? '<div><span>التاريخ</span><b>' + esc(o.date) + '</b></div>' : '') +
+          (o.project ? '<div><span>المشروع</span><b>' + esc(o.project) + '</b></div>' : '') +
+          '<div><span>عدد البنود</span><b>' + (o.items || []).length + '</b></div></div>' +
+          '<div class="qtw"><table class="qt2"><thead><tr><th>البند</th><th>الوحدة</th><th>الكمية</th></tr></thead><tbody>';
+        (o.items || []).forEach(function (it) {
+          h += '<tr><td>' + esc(it.item || "") + '</td><td>' + esc(it.unit || "") + '</td><td>' + esc(it.qty == null ? "" : it.qty) + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+        if (o.quote) { h += '<div class="qhead">عرض السعر المعتمد</div>' + drawQuote(o.quote, o.no, true); }
+        else { h += '<p class="hint">جاري عمل عرض السعر لسيادتكم.</p>'; }
+        h += '</div>';
+      });
+      return h;
+    }
+    function load() {
+      api({ action: "me", token: accTok() }, function (j) {
+        if (!j.ok) {
+          if (/الجلسة/.test(j.error || "")) { accSetTok(""); location.replace("account.html"); return; }
+          note("mynote", j.error || "حصلت مشكلة، جرب تاني."); return;
+        }
+        ui.innerHTML = '<div><span>اليوزر</span><b dir="ltr">' + esc(j.user.username) + '</b></div>' +
+          '<div><span>الإيميل</span><b dir="ltr">' + esc(j.user.email) + '</b></div>' +
+          '<div><span>الموبايل</span><b dir="ltr">' + esc(j.user.phone) + '</b></div>';
+        box.innerHTML = renderOrders(j.orders || []);
+      });
+    }
+    load();
+    if ($("loBtn")) $("loBtn").addEventListener("click", function () {
+      api({ action: "logout", token: accTok() }, function () { accSetTok(""); location.href = "index.html"; });
+    });
+    if ($("addBtn")) $("addBtn").addEventListener("click", function () { $("fClaim").hidden = false; this.hidden = true; });
+    if ($("fClaim")) $("fClaim").addEventListener("submit", function (e) {
+      e.preventDefault(); $("m6").textContent = "";
+      var btn = this.querySelector("button"); btn.disabled = true;
+      api({ action: "claim", token: accTok(), order: $("co").value.trim(), name: $("cn").value.trim(), phone: $("cp").value.trim() }, function (j) {
+        btn.disabled = false;
+        if (j.ok) { $("fClaim").hidden = true; $("addBtn").hidden = false; $("fClaim").reset(); load(); return; }
+        $("m6").textContent = j.error || "حصلت مشكلة، جرب تاني.";
+      });
     });
   }
 
@@ -802,5 +944,7 @@
     else if (page === "done") initDone();
     else if (page === "soon") initSoon();
     else if (page === "look") initLook();
+    else if (page === "acc") initAcc();
+    else if (page === "my") initMy();
   });
 })();
