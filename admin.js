@@ -8,7 +8,7 @@
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, txt) { var d = document.createElement(tag); if (cls) { d.className = cls; } if (txt !== undefined && txt !== null) { d.textContent = String(txt); } return d; }
 
-  var tok = "";
+  var tok = "", cfg = null;
   try { tok = localStorage.getItem(TK) || ""; } catch (e) { }
   function setTok(t) { tok = t || ""; try { if (t) { localStorage.setItem(TK, t); } else { localStorage.removeItem(TK); } } catch (e) { } }
 
@@ -38,7 +38,19 @@
   }
   function showMain() {
     $("boot").hidden = true; $("gate").hidden = true; $("main").hidden = false;
+    configNote();
     loadOv();
+  }
+  function configNote() {
+    var n = $("cfgNote");
+    if (!cfg) { n.hidden = true; return; }
+    var miss = [];
+    if (!cfg.feed) { miss.push("FEED_KEY"); }
+    if (!cfg.quote) { miss.push("QUOTE_KEY"); }
+    if (!cfg.edit) { miss.push("EDIT_KEY"); }
+    if (!miss.length) { n.hidden = true; return; }
+    n.hidden = false;
+    n.textContent = "ناقص في Script Properties: " + miss.join("، ") + ". لحد ما تحطهم، الفيد أو اعتماد العروض أو التعديل مش هيشتغل.";
   }
 
   /* ===== تسجيل الدخول ===== */
@@ -49,7 +61,7 @@
     $("gb").disabled = true; $("gm").textContent = "";
     call({ action: "admin.login", password: pw }, function (j) {
       $("gb").disabled = false;
-      if (j.ok && j.token) { setTok(j.token); $("ap").value = ""; showMain(); }
+      if (j.ok && j.token) { setTok(j.token); $("ap").value = ""; cfg = j.config || null; showMain(); }
       else if (j.net) { $("gm").textContent = j.error; }
       else if (j.admin === undefined) { $("gm").textContent = "السكربت على Apps Script لسه مش متحدّث. حط كود v14 هناك الأول، وبعدين ادخل من هنا."; }
       else { $("gm").textContent = j.error || "مقدرناش ندخلك."; }
@@ -290,7 +302,7 @@
   if (!tok) { showGate(""); }
   else {
     call({ action: "admin.me" }, function (j) {
-      if (j.ok) { showMain(); }
+      if (j.ok) { cfg = j.config || null; showMain(); }
       else if (j.net) { showGate(j.error); }
       else if (j.admin === undefined) { setTok(""); showGate("السكربت على Apps Script لسه مش متحدّث. حط كود v14 هناك الأول."); }
       else { setTok(""); showGate(j.error || "الجلسة انتهت. ادخل الباسورد تاني."); }

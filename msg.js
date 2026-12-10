@@ -3,13 +3,13 @@
   'use strict';
 
   var EP = "https://script.google.com/macros/s/AKfycbyXCDFsdnjABUMTVOpXZblpAhrU67H5sSmgfkIEoHRTx6dEmkv4ogqoltDmm94isFn5nQ/exec";
-  var TK = "renova.msg.v1", LKEY = "renova.v2.last.v1";
+  var TK = "renova.msg.v1", LKEY = "renova.v2.last.v1", AKEY = "renova.acct.v1";
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, txt) { var d = document.createElement(tag); if (cls) { d.className = cls; } if (txt !== undefined && txt !== null) { d.textContent = String(txt); } return d; }
 
-  var tok = "";
-  try { tok = localStorage.getItem(TK) || ""; } catch (e) { }
+  var tok = "", acct = "";
+  try { tok = localStorage.getItem(TK) || ""; acct = localStorage.getItem(AKEY) || ""; } catch (e) { }
   function setTok(t) { tok = t || ""; try { if (t) { localStorage.setItem(TK, t); } else { localStorage.removeItem(TK); } } catch (e) { } }
 
   var SOON = "الخدمة لسه بتتظبط. كلمنا على واتساب 01501039999 لحد ما تخلص.";
@@ -42,9 +42,9 @@
   function show(which) {
     $("boot").hidden = true;
     $("start").hidden = which !== "start";
-    $("resume").hidden = which !== "resume";
     $("chat").hidden = which !== "chat";
     if (which !== "chat") { stopPoll(); }
+    if (which === "start") { $("mineBox").hidden = !acct; }
   }
 
   function prefill() {
@@ -95,8 +95,10 @@
     ev.preventDefault();
     var name = $("sn").value.trim(), phone = $("sp").value.trim(), body = $("sb").value.trim();
     if (!name || !phone || !body) { return; }
-    $("sbtn").disabled = true; $("sm").textContent = "";
-    call({ action: "msg.start", name: name, phone: phone, body: body }, function (j) {
+    $("sbtn").disabled = true; $("sm").textContent = ""; $("mm").textContent = "";
+    var req = { action: "msg.start", name: name, phone: phone, body: body };
+    if (acct) { req.atoken = acct; }
+    call(req, function (j) {
       $("sbtn").disabled = false;
       if (!j.ok) { $("sm").textContent = j.error || "الرسالة مابعتتش. جرب تاني."; return; }
       setTok(j.token);
@@ -105,15 +107,13 @@
     });
   });
 
-  /* ===== رجوع لمحادثة قديمة ===== */
-  $("toResume").addEventListener("click", function (ev) { ev.preventDefault(); show("resume"); });
-  $("toStart").addEventListener("click", function (ev) { ev.preventDefault(); show("start"); });
-  $("fResume").addEventListener("submit", function (ev) {
-    ev.preventDefault();
-    $("rbtn").disabled = true; $("rm").textContent = "";
-    call({ action: "msg.resume", name: $("rn").value.trim(), phone: $("rp2").value.trim() }, function (j) {
-      $("rbtn").disabled = false;
-      if (!j.ok) { $("rm").textContent = j.error || "مفيش محادثة بالبيانات دي."; return; }
+  /* ===== محادثات حساب العميل (بعد تسجيل دخول مؤكد) ===== */
+  $("mineBtn").addEventListener("click", function () {
+    if (!acct) { $("mm").textContent = "سجل دخول من صفحة حسابي الأول."; return; }
+    $("mineBtn").disabled = true; $("mm").textContent = "";
+    call({ action: "msg.mine", atoken: acct }, function (j) {
+      $("mineBtn").disabled = false;
+      if (!j.ok) { $("mm").textContent = j.error || "مفيش محادثة على حسابك لسه."; return; }
       setTok(j.token);
       loadChat(false);
     });
@@ -136,7 +136,7 @@
   $("refBtn").addEventListener("click", function () { loadChat(false); });
   $("forget").addEventListener("click", function () {
     setTok(""); stopPoll(); show("start"); prefill();
-    $("sm").textContent = "خروجنا من المحادثة على الجهاز ده. تقدر ترجع لها بالاسم والموبايل.";
+    $("sm").textContent = "خروجنا من المحادثة على الجهاز ده. لو عندك حساب، سجل دخول من صفحة حسابي وهتلاقي محادثاتك.";
   });
 
   loadChat(false);

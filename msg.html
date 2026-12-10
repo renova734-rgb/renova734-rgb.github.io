@@ -40,19 +40,11 @@
 <div class="msg" id="sm" role="alert"></div>
 <button class="btn" type="submit" id="sbtn" style="width:100%;margin-top:8px">ابعت الرسالة</button>
 </form>
-<p class="hint">عندك محادثة قديمة على جهاز تاني؟ <a href="#" id="toResume">ارجع لها بالاسم والموبايل</a>.</p>
+<div id="mineBox" hidden>
+<p class="hint">عندك حساب على الموقع وفتحت محادثة قبل كده؟</p>
+<button type="button" class="btn o" id="mineBtn" style="width:100%">افتح محادثاتي المسجلة</button>
 </div>
-
-<div id="resume" class="ad-card" hidden>
-<form id="fResume" autocomplete="off">
-<label for="rn">الاسم زي ما كتبته قبل كده</label>
-<input id="rn" autocomplete="name" required>
-<label for="rp2">رقم الموبايل</label>
-<input id="rp2" type="tel" inputmode="tel" dir="ltr" style="text-align:right" placeholder="01XXXXXXXXX" required>
-<div class="msg" id="rm" role="alert"></div>
-<button class="btn" type="submit" id="rbtn" style="width:100%;margin-top:8px">افتح المحادثة</button>
-</form>
-<p class="hint"><a href="#" id="toStart">رجوع لرسالة جديدة</a></p>
+<div class="msg" id="mm" role="alert"></div>
 </div>
 
 <div id="chat" hidden>
@@ -67,6 +59,7 @@
 </form>
 <div class="msg" id="cm" role="alert"></div>
 <div class="note">بنرد عليك هنا على الموقع. لو مستعجل، <a href="https://wa.me/201501039999">كلمنا واتساب</a>.</div>
+<div class="note">المحادثة محفوظة على الجهاز ده. لو دخلت من جهاز تاني، سجّل دخول بحسابك من <a href="account.html">صفحة حسابي</a> وهتلاقي محادثاتك.</div>
 <button type="button" class="ad-back" id="forget">أخرج من المحادثة على الجهاز ده</button>
 </div>
 
