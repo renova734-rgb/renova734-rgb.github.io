@@ -50,6 +50,7 @@
     call({ action: "admin.login", password: pw }, function (j) {
       $("gb").disabled = false;
       if (j.ok && j.token) { setTok(j.token); $("ap").value = ""; showMain(); }
+      else if (j.net) { $("gm").textContent = j.error; }
       else if (j.admin === undefined) { $("gm").textContent = "السكربت على Apps Script لسه مش متحدّث. حط كود v14 هناك الأول، وبعدين ادخل من هنا."; }
       else { $("gm").textContent = j.error || "مقدرناش ندخلك."; }
     });
@@ -290,6 +291,7 @@
   else {
     call({ action: "admin.me" }, function (j) {
       if (j.ok) { showMain(); }
+      else if (j.net) { showGate(j.error); }
       else if (j.admin === undefined) { setTok(""); showGate("السكربت على Apps Script لسه مش متحدّث. حط كود v14 هناك الأول."); }
       else { setTok(""); showGate(j.error || "الجلسة انتهت. ادخل الباسورد تاني."); }
     });

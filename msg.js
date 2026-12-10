@@ -75,6 +75,7 @@
     if (!tok) { show("start"); prefill(); return; }
     call({ action: "msg.list", token: tok }, function (j) {
       if (!j.ok) {
+        if (j.net) { show("chat"); $("cm").textContent = j.error; return; }
         setTok("");
         show("start");
         prefill();
