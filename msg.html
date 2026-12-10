@@ -59,7 +59,22 @@
 </form>
 <div class="msg" id="cm" role="alert"></div>
 <div class="note">بنرد عليك هنا على الموقع. لو مستعجل، <a href="https://wa.me/201501039999">كلمنا واتساب</a>.</div>
-<div class="note">المحادثة محفوظة على الجهاز ده. لو دخلت من جهاز تاني، سجّل دخول بحسابك من <a href="account.html">صفحة حسابي</a> وهتلاقي محادثاتك.</div>
+<div class="note">المحادثة محفوظة على الجهاز ده. عشان تفتحها من جهاز تاني، اضغط «احفظ رابط المحادثة» واحفظ الرابط وافتحه هناك. ولو عندك حساب على الموقع، تقدر كمان تدخل من <a href="account.html">صفحة حسابي</a>.</div>
+<button type="button" class="btn o" id="saveBtn" style="width:100%;margin-top:10px">احفظ رابط المحادثة</button>
+<div class="linkbox" id="linkBox" hidden>
+<p class="hint">ده رابط محادتك الخاص. احفظه في مكان أمين عشان ترجع للمحادثة من أي جهاز.</p>
+<textarea id="linkIn" readonly rows="2" dir="ltr" style="text-align:left;word-break:break-all;resize:none;font-size:13px"></textarea>
+<button type="button" class="btn o" id="copyBtn" style="width:100%;margin-top:8px">انسخ الرابط</button>
+<div class="hint" id="linkMsg" role="status"></div>
+<div class="note warn">الرابط ده خاص بمحادتك. أي حد معاه الرابط يقدر يفتحها ويقرأ رسايلها ويكتب فيها، فمتشاركوش. ولو ضاع الرابط، مفيش طريقة نرجع المحادثة بالاسم والموبايل، تقدر تبدأ محادثة جديدة في أي وقت.</div>
+<button type="button" class="btn o" id="rotBtn" style="width:100%;margin-top:10px">غيّر رابط المحادثة</button>
+<div id="rotBox" hidden>
+<p class="hint">لو غيّرت الرابط: الرابط القديم بيقف على طول ومش هيفتح المحادثة تاني، وأي حد معاه الرابط القديم مش هيقدر يدخل. واللي كان معاه الرابط قبل التغيير كان عنده وصول للمحادثة اللي هي زي ما هي دلوقتي. انت هتاخد رابط جديد هنا.</p>
+<button type="button" class="btn" id="rotYes" style="width:100%;margin-top:8px">أيوة، غيّر الرابط</button>
+<button type="button" class="btn o" id="rotNo" style="width:100%;margin-top:8px">إلغاء</button>
+</div>
+<div class="note" id="rotMsg" role="status" hidden></div>
+</div>
 <button type="button" class="ad-back" id="forget">أخرج من المحادثة على الجهاز ده</button>
 </div>
 
