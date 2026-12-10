@@ -63,7 +63,8 @@
       log.appendChild(el("p", "hint", "لسه مفيش رسايل. اكتب رسالتك تحت."));
     }
     msgs.forEach(function (m) {
-      var b = el("div", "bub" + (m.s === "a" ? "" : " me"));
+      var b = el("div", "bub" + (m.s === "a" ? "" : (m.s === "auto" ? " auto" : " me")));
+      if (m.s === "auto") { b.appendChild(el("b", "atag", "رد آلي من رينوفا")); }
       b.appendChild(el("span", null, m.t));
       b.appendChild(el("i", null, m.at || ""));
       log.appendChild(b);

@@ -273,7 +273,8 @@
       var atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
       log.textContent = "";
       (j.msgs || []).forEach(function (m) {
-        var b = el("div", "bub" + (m.s === "a" ? " me" : ""));
+        var b = el("div", "bub" + (m.s === "a" ? " me" : (m.s === "auto" ? " auto" : "")));
+        if (m.s === "auto") { b.appendChild(el("b", "atag", "رد آلي")); }
         b.appendChild(el("span", null, m.t));
         b.appendChild(el("i", null, m.at || ""));
         log.appendChild(b);

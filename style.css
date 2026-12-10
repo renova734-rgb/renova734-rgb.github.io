@@ -284,6 +284,8 @@ h3.sec{margin:22px 0 8px;font-size:16px;color:var(--bd)}
 .ms-log{background:#fff;border:1px solid var(--l);border-radius:12px;padding:12px;min-height:180px;max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 .bub{max-width:86%;background:#F1F4FA;border:1px solid var(--l);border-radius:12px 12px 12px 4px;padding:8px 11px;align-self:flex-start;font-size:14.5px;line-height:1.7}
 .bub.me{background:var(--b);border-color:var(--b);color:#fff;border-radius:12px 12px 4px 12px;align-self:flex-end}
+.bub.auto{background:#FFF8EC;border-color:#F3D9A8}
+.bub .atag{display:block;font-size:10.5px;font-weight:700;color:#8A5A00;margin-bottom:2px;letter-spacing:.2px}
 .bub span{display:block;white-space:pre-wrap;word-break:break-word}
 .bub i{display:block;font-style:normal;font-size:10.5px;opacity:.65;margin-top:3px;direction:ltr;text-align:end}
 .ms-form{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
