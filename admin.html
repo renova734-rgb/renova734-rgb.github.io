@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة الإدارة | رينوفا للتوريدات العمومية</title>
+<meta name="description" content="لوحة إدارة موقع رينوفا: الطلبات والعملاء والرسايل.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head><body data-page="admin">
+<div class="top"><div class="w"><span>رينوفا للتوريدات العمومية، إمبابة، الجيزة</span><span><a href="index.html">الموقع</a><a href="https://wa.me/201501039999">واتساب</a></span></div></div>
+<header><div class="w">
+<a class="lg" href="index.html"><img src="img/logo.jpg" alt="رينوفا للتوريدات العمومية"></a>
+<a class="btn o ad-sm" href="index.html">رجوع للموقع</a>
+</div></header>
+
+<section class="pg"><div class="w"><div class="adw">
+
+<div id="boot" class="ad-card"><p class="hint">بنجهز اللوحة…</p></div>
+
+<div id="gate" class="ad-card ad-lock" hidden>
+<h1>لوحة الإدارة</h1>
+<p>الدخول بباسورد الأدمن بس. ده مش حساب العملاء.</p>
+<form id="fGate" autocomplete="off">
+<label for="ap">باسورد الأدمن</label>
+<input id="ap" type="password" dir="ltr" autocomplete="current-password" required>
+<div class="msg" id="gm" role="alert"></div>
+<button class="btn" type="submit" id="gb" style="width:100%;margin-top:10px">دخول</button>
+</form>
+<div class="note" id="gnote" hidden></div>
+</div>
+
+<div id="main" hidden>
+<div class="ad-hd">
+<div><h1>لوحة رينوفا</h1><span class="hint" id="hdSub">طلبات وعملاء ورسايل في مكان واحد</span></div>
+<button type="button" class="btn o ad-sm" id="out">خروج</button>
+</div>
+
+<div class="ad-tabs" id="tabs" role="tablist">
+<button type="button" class="ad-t on" data-t="ov" role="tab" aria-selected="true">نظرة عامة</button>
+<button type="button" class="ad-t" data-t="or" role="tab" aria-selected="false">الطلبات</button>
+<button type="button" class="ad-t" data-t="us" role="tab" aria-selected="false">العملاء</button>
+<button type="button" class="ad-t" data-t="ms" role="tab" aria-selected="false">الرسايل <span class="bdg" id="bdgMs" hidden>0</span></button>
+</div>
+
+<div id="paneOv" class="ad-pane">
+<div class="ad-grid" id="stats"></div>
+<div class="ad-h2">آخر الطلبات</div>
+<div id="recent" class="ad-list"></div>
+<div class="note" id="mailNote" hidden></div>
+</div>
+
+<div id="paneOr" class="ad-pane" hidden>
+<div class="ad-search"><input id="qo" type="search" placeholder="ابحث بالاسم أو رقم الطلب أو الموبايل"></div>
+<div id="olist" class="ad-list"></div>
+<button type="button" class="btn o" id="moreO" style="width:100%" hidden>هات المزيد</button>
+</div>
+
+<div id="paneUs" class="ad-pane" hidden>
+<div class="ad-search"><input id="qu" type="search" placeholder="ابحث باليوزر أو الإيميل أو الموبايل"></div>
+<div id="ulist" class="ad-list"></div>
+</div>
+
+<div id="paneMs" class="ad-pane" hidden>
+<div id="thList" class="ad-list"></div>
+<div id="thView" hidden>
+<div class="ad-thhd"><button type="button" class="ad-back" id="backTh">رجوع لكل الرسايل</button></div>
+<div class="ad-thinfo"><b id="thName"></b><a id="thPhone" href="#" dir="ltr"></a></div>
+<div class="ms-log" id="thLog"></div>
+<form id="fReply" class="ms-form" autocomplete="off">
+<textarea id="rp" rows="2" placeholder="اكتب الرد هنا…" maxlength="1000"></textarea>
+<button class="btn" type="submit" id="rpb">ابعت</button>
+</form>
+<div class="msg" id="rm" role="alert"></div>
+</div>
+</div>
+
+</div></div></section>
+
+<footer><div class="w"><img src="img/logo.jpg" alt="Renova"><div>رينوفا للتوريدات العمومية<br>إمبابة، الجيزة، مصر</div><div>All Your Site Needs, in One Place</div></div><div class="cp">© رينوفا للتوريدات العمومية</div></footer>
+<script src="admin.js"></script>
+</body></html>
