@@ -753,18 +753,20 @@
   }
   function initLook() {
     var f = $("lf"), out = $("lres"), m = $("lm"), btn = $("lbtn");
-    var o = (new URLSearchParams(location.search)).get("o") || "";
-    if ($("lo")) $("lo").value = o.replace(/[^A-Za-z0-9-]/g, "").slice(0, 40).toUpperCase();
     if (!f) return;
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var name = $("ln").value.trim(), phone = $("lp").value.trim(), order = $("lo").value.trim();
-      m.textContent = ""; out.innerHTML = ""; if ($("lnote")) { $("lnote").hidden = true; $("lnote").textContent = ""; }
-      if (!name || !phone || !order) { m.textContent = "اكتب الاسم ورقم الموبايل ورقم الطلب."; return; }
+    var sp = new URLSearchParams(location.search);
+    var pre = sp.get("to") || sp.get("o") || "";
+    if ($("lo")) { $("lo").value = pre.replace(/[^A-Za-z0-9-]/g, "").slice(0, 40).toUpperCase(); }
+
+    function look() {
+      var order = ($("lo") && $("lo").value ? $("lo").value : "").replace(/[^A-Za-z0-9-]/g, "").trim().toUpperCase();
+      m.textContent = ""; out.innerHTML = "";
+      if ($("lnote")) { $("lnote").hidden = true; $("lnote").textContent = ""; }
+      if (!order) { m.textContent = "اكتب رقم الطلب."; return; }
       btn.disabled = true; var old = btn.textContent; btn.textContent = "لحظة...";
       var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
       var t = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
-      var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "lookup", order: order, name: name, phone: phone }), cache: "no-store" };
+      var opts = { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "lookup", order: order }), cache: "no-store" };
       if (ctl) opts.signal = ctl.signal;
       fetch(EP, opts).then(function (r) { return r.json(); }).then(function (j) {
         clearTimeout(t);
@@ -774,7 +776,10 @@
         else { if (nt) nt.hidden = true; m.textContent = (j && j.error) ? String(j.error) : "حصلت مشكلة، جرب تاني."; }
       }).catch(function () { clearTimeout(t); m.textContent = "مقدرناش نوصل للسيرفر، جرب تاني بعد شوية."; })
         .then(function () { btn.disabled = false; btn.textContent = old; });
-    });
+    }
+
+    f.addEventListener("submit", function (e) { e.preventDefault(); look(); });
+    if (pre) { look(); }
   }
 
 
