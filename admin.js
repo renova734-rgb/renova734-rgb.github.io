@@ -137,7 +137,9 @@
     var d = el("div", "ad-item");
     var h = el("div", "ad-it-hd");
     h.appendChild(el("b", "ad-no", o.no));
-    h.appendChild(quoteChip(o.quote));
+    var chip = quoteChip(o.quote);
+    if (o.no) { chip.setAttribute("data-chip", o.no); }
+    h.appendChild(chip);
     d.appendChild(h);
     var meta = el("div", "ad-it-meta");
     meta.appendChild(el("span", null, o.name || "—"));
@@ -169,6 +171,12 @@
       }
       d.appendChild(det);
     }
+    var pact = el("div", "ad-it-acts");
+    var pbtn = el("button", "ad-mini", "تسعير");
+    pbtn.type = "button";
+    pbtn.addEventListener("click", function () { openPricing(o); });
+    pact.appendChild(pbtn);
+    d.appendChild(pact);
     return d;
   }
   function quoteChip(q) {
@@ -297,6 +305,286 @@
       $("rp").value = "";
       openThread(cur, false);
     });
+  });
+
+  /* ===== تسعير الطلب ونشر العرض ===== */
+  var QK = "renova.qk.v1", VATR = 1.14;
+  var DEF_NOTES = "الأسعار شاملة ضريبة القيمة المضافة. الدفع نقدًا. العرض ساري لمدة يوم واحد من تاريخ الإصدار.";
+  var pmOrder = null, pmLines = [], pmSaved = false;
+
+  function qkGet() { try { return localStorage.getItem(QK) || ""; } catch (e) { return ""; } }
+  function qkSet(v) { try { if (v) { localStorage.setItem(QK, v); } else { localStorage.removeItem(QK); } } catch (e) { } }
+  function r2(n) { var x = Number(n); return isFinite(x) ? Math.round(x * 100) / 100 : 0; }
+  function num(v) {
+    if (typeof v === "number") { return v; }
+    var s = String(v === null || v === undefined ? "" : v);
+    s = s.replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+         .replace(/[۰-۹]/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(d); })
+         .replace(/,/g, "");
+    var m = /-?\d+(?:\.\d+)?/.exec(s);
+    return m ? parseFloat(m[0]) : NaN;
+  }
+  function money2(n) { return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function cairoToday() {
+    try {
+      var p = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()), o = {};
+      p.forEach(function (x) { o[x.type] = x.value; });
+      if (o.year && o.month && o.day) { return o.year + "-" + o.month + "-" + o.day; }
+    } catch (e) { }
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function pmMsg(t, good) {
+    var m = $("pmMsg");
+    m.textContent = t || "";
+    m.className = "msg" + (good ? " ok" : "");
+  }
+  function setChip(no, st) {
+    if (!no) { return; }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-chip="' + no + '"]'), function (c) {
+      c.className = "ad-chip " + (st === "approved" ? "ok" : "draft");
+      c.textContent = st === "approved" ? "عرض معتمد" : "عرض مسودة";
+    });
+  }
+
+  function openPricing(o) {
+    if (!o || !o.no) { return; }
+    pmSaved = false;
+    if (o.items && o.items.length) { buildPm(o, o.items); return; }
+    call({ action: "admin.orders", q: o.no, limit: 5 }, function (j) {
+      var found = null;
+      if (j && j.ok) {
+        (j.orders || []).forEach(function (x) { if (!found && x.no === o.no) { found = x; } });
+      }
+      buildPm(o, (found && found.items && found.items.length) ? found.items : (o.items || []));
+    });
+  }
+
+  function buildPm(o, items) {
+    pmOrder = o;
+    pmLines = items.map(function (x) {
+      var q = num(x.qty), name = String(x.item || "").trim();
+      return { item: String(x.item || ""), unit: String(x.unit || ""), qty: (isFinite(q) && q > 0) ? q : String(x.qty || "").trim(), price: "", nameEdit: !name };
+    });
+    if (!pmLines.length) { pmLines = [{ item: "", unit: "", qty: 1, price: "", nameEdit: true }]; }
+    $("pmNo").textContent = o.no || "";
+    var meta = [];
+    if (o.name) { meta.push(o.name); }
+    if (o.phone) { meta.push(o.phone); }
+    if (o.date) { meta.push(o.date); }
+    if (o.project) { meta.push("المشروع: " + o.project); }
+    $("pmMeta").textContent = meta.join(" · ");
+    $("pmDate").value = cairoToday();
+    $("pmTitle").value = "";
+    $("pmNotes").value = DEF_NOTES;
+    $("pmPub").disabled = false; $("pmDraft").disabled = false;
+    $("pmClose").textContent = "قفل";
+    pmMsg("");
+    var box = $("pmRows");
+    box.textContent = "";
+    pmLines.forEach(function (l, i) { box.appendChild(pmRow(l, i)); });
+    pmKeyState();
+    pmSum();
+    $("pm").hidden = false;
+    document.body.style.overflow = "hidden";
+    var f = box.querySelector("input[data-price]");
+    if (f) { f.focus(); }
+  }
+
+  function pmRow(l, i) {
+    var row = el("div", "ad-prow"), nm = el("div", "ad-pnm");
+    if (l.nameEdit) {
+      var ni = el("input");
+      ni.type = "text"; ni.value = l.item; ni.placeholder = "اسم البند"; ni.maxLength = 80;
+      ni.setAttribute("data-name", String(i));
+      ni.addEventListener("input", function () { l.item = ni.value; });
+      nm.appendChild(ni);
+    } else {
+      nm.appendChild(el("b", null, l.item));
+    }
+    var sm = el("small");
+    if (l.unit) { sm.appendChild(document.createTextNode("الوحدة: " + l.unit + " · ")); }
+    if (typeof l.qty === "number") {
+      sm.appendChild(document.createTextNode("الكمية: " + l.qty));
+    } else {
+      sm.appendChild(document.createTextNode("الكمية: "));
+      var qi = el("input", "ad-qin");
+      qi.type = "text"; qi.inputMode = "decimal"; qi.dir = "ltr"; qi.placeholder = "اكتبها";
+      qi.setAttribute("data-qty", String(i));
+      qi.addEventListener("input", function () {
+        var q = num(qi.value);
+        l.qty = qi.value.trim() === "" ? "" : (isFinite(q) ? q : qi.value);
+        pmSum();
+      });
+      sm.appendChild(qi);
+    }
+    nm.appendChild(sm);
+    row.appendChild(nm);
+
+    var pi = el("input");
+    pi.type = "text"; pi.inputMode = "decimal"; pi.dir = "ltr"; pi.placeholder = "السعر";
+    pi.setAttribute("data-price", String(i));
+    pi.value = l.price === "" ? "" : String(l.price);
+    pi.addEventListener("input", function () { l.price = pi.value; pmSum(); });
+    row.appendChild(pi);
+
+    var tc = el("div", "ad-ptot", "—");
+    tc.setAttribute("data-i", String(i));
+    row.appendChild(tc);
+    return row;
+  }
+
+  function pmSum() {
+    var total = 0, priced = 0;
+    pmLines.forEach(function (l, i) {
+      var p = l.price === "" ? NaN : num(l.price);
+      var q = typeof l.qty === "number" ? l.qty : NaN;
+      var ok = isFinite(p) && p >= 0 && isFinite(q) && q > 0;
+      l.total = ok ? r2(p * q) : null;
+      if (ok) { total += l.total; priced++; }
+      var cell = $("pmRows").querySelector('.ad-ptot[data-i="' + i + '"]');
+      if (cell) { cell.textContent = ok ? money2(l.total) : "—"; }
+    });
+    total = r2(total);
+    var sub = r2(total / VATR), vat = r2(total - sub);
+    var box = $("pmSum");
+    box.textContent = "";
+    function row2(label, val, cls) {
+      var d = el("div", cls || null);
+      d.appendChild(el("span", null, label));
+      d.appendChild(el("b", null, money2(val)));
+      return d;
+    }
+    box.appendChild(row2("الإجمالي قبل الضريبة", sub));
+    box.appendChild(row2("ضريبة القيمة المضافة 14%", vat));
+    box.appendChild(row2("الإجمالي", total, "tot"));
+    $("pmRowsHint").textContent = priced ? ("هيظهر " + priced + " بند من " + pmLines.length + " في العرض. البنود اللي من غير سعر مش هتظهر.") : "البنود اللي من غير سعر مش هتظهر في العرض.";
+    return { total: total, sub: sub, vat: vat, priced: priced };
+  }
+
+  function pmKeyState() {
+    var has = !!qkGet();
+    $("pmKeySet").hidden = !has;
+    $("pmKeyAsk").hidden = has;
+    if (!has) { $("pmKeyIn").value = ""; }
+    var w = $("pmKeyWarn");
+    if (cfg && cfg.quote === false) {
+      w.hidden = false;
+      w.textContent = "السيرفر لسه مفيهوش QUOTE_KEY في Script Properties. لحد ما يتحط هناك، النشر مش هيشتغل.";
+    } else { w.hidden = true; }
+  }
+
+  function pmQuoteLines() {
+    var out = [];
+    pmLines.forEach(function (l) {
+      var p = l.price === "" ? NaN : num(l.price);
+      var q = typeof l.qty === "number" ? l.qty : NaN;
+      if (!isFinite(p) || p < 0 || !isFinite(q) || q <= 0) { return; }
+      out.push({ item: String(l.item || "").trim(), unit: String(l.unit || ""), qty: q, price: r2(p), total: r2(p * q) });
+    });
+    return out;
+  }
+
+  function pmSend(approve) {
+    var s = pmSum(), lines = pmQuoteLines(), bad = "";
+    if (!lines.length) { pmMsg("مفيش ولا بند عليه سعر. اكتب سعر بند واحد على الأقل."); return; }
+    lines.forEach(function (l) { if (!l.item) { bad = "فيه بند من غير اسم. اكتب اسمه الأول."; } });
+    if (bad) { pmMsg(bad); return; }
+    var d = $("pmDate").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { pmMsg("تاريخ العرض مش مظبوط. اختار التاريخ تاني."); return; }
+    var key = qkGet();
+    if (!key) {
+      $("pmKeySet").hidden = true; $("pmKeyAsk").hidden = false; $("pmKeyIn").focus();
+      pmMsg("لازم تحط مفتاح النشر (QUOTE_KEY) الأول عشان تقدر تنشر.");
+      return;
+    }
+    if (approve && !confirm("العرض هيتعتمد ويتفتح للعميل على الموقع للطلب " + (pmOrder.no || "") + ". متأكد؟")) { return; }
+    var q = {
+      date: d,
+      title: $("pmTitle").value.trim(),
+      lines: lines,
+      subtotal: s.sub,
+      vat: s.vat,
+      total: s.total,
+      notes: $("pmNotes").value.trim()
+    };
+    $("pmPub").disabled = true; $("pmDraft").disabled = true;
+    pmMsg(approve ? "بنعتمد العرض…" : "بنحفظ المسودة…", true);
+    fetch(EP, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "putquote", key: key, order: pmOrder.no, approve: !!approve, quote: q }),
+      cache: "no-store"
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      var j;
+      try { j = JSON.parse(t); } catch (e) { j = { ok: false, error: "رد غير مفهوم من السيرفر. جرب تاني." }; }
+      pmDone(j, approve);
+    }).catch(function () {
+      $("pmPub").disabled = false; $("pmDraft").disabled = false;
+      pmMsg("مش قادرين نوصل للسيرفر. اتأكد من النت وجرب تاني.");
+    });
+  }
+
+  function pmDone(j, approve) {
+    if (j && j.ok) {
+      pmSaved = true;
+      var st = j.status || (approve ? "approved" : "draft");
+      setChip(pmOrder.no, st);
+      $("pmPub").disabled = false; $("pmDraft").disabled = false;
+      pmKeyState();
+      pmMsg(st === "approved" ? "العرض اتعتمد." : "مسودة اتحفظت.", true);
+      return;
+    }
+    $("pmPub").disabled = false; $("pmDraft").disabled = false;
+    var e = String((j && j.error) || "");
+    if (/bad key/i.test(e)) {
+      $("pmKeySet").hidden = true; $("pmKeyAsk").hidden = false;
+      pmMsg("مفتاح النشر غلط. راجع QUOTE_KEY من Script Properties في Apps Script، والصقه هنا تاني.");
+    } else if (/order not found/i.test(e)) {
+      pmMsg("مش لاقيين الطلب ده على السيرفر. اتأكد من رقم الطلب أو حدّث الصفحة وجرب تاني.");
+    } else {
+      pmMsg(e ? ("ماحصلش النشر: " + e) : "ماحصلش النشر. جرب تاني.");
+    }
+  }
+
+  function pmHasInput() {
+    var has = false;
+    pmLines.forEach(function (l) { if (String(l.price === undefined || l.price === null ? "" : l.price).trim() !== "") { has = true; } });
+    return has;
+  }
+
+  function pmCloseFn() {
+    if (!pmSaved && pmHasInput() && !confirm("فيه أسعار لسه متحفظتش. تقفل من غير ما تحفظ؟")) { return; }
+    $("pm").hidden = true;
+    document.body.style.overflow = "";
+    if (pmSaved) {
+      pmSaved = false;
+      if (tab === "or") { loadOrders(true); }
+      else if (tab === "ov") { loadOv(); }
+    }
+  }
+
+  $("pmPub").addEventListener("click", function () { pmSend(true); });
+  $("pmDraft").addEventListener("click", function () { pmSend(false); });
+  $("pmClose").addEventListener("click", pmCloseFn);
+  $("pmX").addEventListener("click", pmCloseFn);
+  $("pm").addEventListener("click", function (ev) { if (ev.target === $("pm")) { pmCloseFn(); } });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("pm").hidden) { pmCloseFn(); } });
+  $("pmKeySave").addEventListener("click", function () {
+    var v = $("pmKeyIn").value.trim();
+    if (!v) { pmMsg("اكتب المفتاح الأول."); return; }
+    qkSet(v);
+    pmKeyState();
+    pmMsg("المفتاح اتحفظ على الجهاز ده.", true);
+  });
+  $("pmKeyChg").addEventListener("click", function () {
+    $("pmKeySet").hidden = true; $("pmKeyAsk").hidden = false; $("pmKeyIn").focus();
+  });
+  $("pmKeyDel").addEventListener("click", function () {
+    if (!confirm("هتمسح مفتاح النشر من الجهاز ده. متأكد؟")) { return; }
+    qkSet("");
+    pmKeyState();
+    pmMsg("المفتاح اتمسح من الجهاز.");
   });
 
   /* ===== البدء ===== */

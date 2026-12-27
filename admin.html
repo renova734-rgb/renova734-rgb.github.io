@@ -79,6 +79,49 @@
 </div>
 </div>
 
+<div class="ad-pm" id="pm" hidden>
+<div class="ad-pm-b" role="dialog" aria-modal="true" aria-labelledby="pmH">
+<div class="ad-pm-hd">
+<div><h2 id="pmH">تسعير الطلب <b class="ad-no" id="pmNo"></b></h2><span class="hint" id="pmMeta"></span></div>
+<button type="button" class="ad-x" id="pmX" aria-label="قفل">×</button>
+</div>
+
+<div id="pmRows" class="ad-prows"></div>
+<div class="hint" id="pmRowsHint">البنود اللي من غير سعر مش هتظهر في العرض.</div>
+
+<div class="ad-pm-2">
+<div><label for="pmDate">تاريخ العرض</label><input id="pmDate" type="date" dir="ltr"></div>
+<div><label for="pmTitle">عنوان العرض (اختياري)</label><input id="pmTitle" maxlength="60" placeholder="مثال: عرض سعر توريدات"></div>
+</div>
+<label for="pmNotes">ملاحظات للعميل</label>
+<textarea id="pmNotes" rows="2" maxlength="300"></textarea>
+
+<div class="ad-psum" id="pmSum"></div>
+
+<div class="ad-pkey">
+<div id="pmKeySet" hidden>
+<span class="hint">مفتاح النشر (QUOTE_KEY) متحفظ على الجهاز ده.</span>
+<button type="button" class="ad-mini" id="pmKeyChg">تغيير</button>
+<button type="button" class="ad-mini" id="pmKeyDel">مسح</button>
+</div>
+<div id="pmKeyAsk">
+<label for="pmKeyIn">مفتاح النشر (QUOTE_KEY)، بيتحفظ على الجهاز ده بس</label>
+<div class="ad-pkeyrow">
+<input id="pmKeyIn" type="password" dir="ltr" autocomplete="off" placeholder="الصق المفتاح من Script Properties">
+<button type="button" class="btn o ad-sm" id="pmKeySave">حفظ</button>
+</div>
+</div>
+<div class="note warn" id="pmKeyWarn" hidden></div>
+</div>
+
+<div class="ad-pacts">
+<button type="button" class="btn" id="pmPub">اعتماد ونشر</button>
+<button type="button" class="btn o" id="pmDraft">حفظ كمسودة</button>
+<button type="button" class="btn o ad-sm" id="pmClose">قفل</button>
+</div>
+<div class="msg" id="pmMsg" role="alert"></div>
+</div>
+</div>
 </div></div></section>
 
 <footer><div class="w"><img src="img/logo.jpg" alt="Renova"><div>رينوفا للتوريدات العمومية<br>إمبابة، الجيزة، مصر</div><div>All Your Site Needs, in One Place</div></div><div class="cp">© رينوفا للتوريدات العمومية</div></footer>
